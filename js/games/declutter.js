@@ -258,6 +258,7 @@ export default {
     }
 
     function onPointerDown(e) {
+      if (e.button !== 0) return;
       e.preventDefault();
       if (mode === 'title') {
         startGame();

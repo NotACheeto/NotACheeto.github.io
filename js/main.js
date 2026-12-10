@@ -71,12 +71,18 @@ function onClose() {
 
 dialog.addEventListener('close', onClose);
 dialog.querySelector('.game-close').addEventListener('click', () => dialog.close());
-// click on the dimmed backdrop closes the game
-dialog.addEventListener('click', (e) => {
-  if (e.target !== dialog) return;
+// A click on the dimmed backdrop closes the game, but only when the press also started there
+// (so a drag out of the canvas or a double-clicked Play button doesn't close it).
+const onBackdrop = (e) => {
+  if (e.target !== dialog) return false;
   const r = dialog.getBoundingClientRect();
-  const outside = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-  if (outside) dialog.close();
+  return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+};
+let pressedBackdrop = false;
+dialog.addEventListener('pointerdown', (e) => { pressedBackdrop = onBackdrop(e); });
+dialog.addEventListener('click', (e) => {
+  if (pressedBackdrop && onBackdrop(e)) dialog.close();
+  pressedBackdrop = false;
 });
 
 document.querySelectorAll('[data-game]').forEach((btn) => {
@@ -286,7 +292,7 @@ function heroSky(canvas) {
     resizeTimer = setTimeout(build, 150);
   });
   window.addEventListener('pointermove', (e) => {
-    tx = e.clientX / window.innerWidth - 0.5;
+    tx = clamp(e.clientX / window.innerWidth - 0.5, -0.5, 0.5);
   }, { passive: true });
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(canvas);
 

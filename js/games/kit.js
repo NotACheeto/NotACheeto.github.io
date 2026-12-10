@@ -103,6 +103,7 @@ export function loop(update, draw) {
     if (document.hidden) {
       cancelAnimationFrame(raf);
     } else if (running) {
+      cancelAnimationFrame(raf); // never run two frame chains
       last = performance.now();
       raf = requestAnimationFrame(frameFn);
     }

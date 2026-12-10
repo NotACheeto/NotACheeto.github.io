@@ -86,6 +86,7 @@ export default {
 
     function endRound(title, color) {
       if (leg) { pnl -= 60; leg = null; }
+      evt = null; // don't leave a price dip pinned behind the game-over screen
       state = 'over';
       overT = 0;
       heading = title;
@@ -333,6 +334,7 @@ export default {
 
     // ---- input ----
     input.on(canvas, 'pointerdown', (e) => {
+      if (e.button !== 0) return;
       e.preventDefault();
       if (state !== 'play') { startOrRestart(); return; }
       const p = pointerPos(canvas, e);

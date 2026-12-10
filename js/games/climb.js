@@ -185,6 +185,7 @@ export default {
     const KEY_LANE = { ArrowLeft: 0, a: 0, A: 0, ArrowUp: 1, w: 1, W: 1, ArrowRight: 2, d: 2, D: 2 };
 
     function onPointer(e) {
+      if (e.button !== 0) return;
       e.preventDefault();
       if (mode === 'title') return begin();
       if (mode === 'over') {
@@ -192,10 +193,12 @@ export default {
         return;
       }
       const p = pointerPos(canvas, e);
-      press(clamp(Math.floor(p.x / (W / 3)), 0, 2));
+      // map the tap onto the wall's lanes; taps beside the wall go to the nearest side lane
+      press(clamp(Math.floor((p.x - WALL_X) / LANE_W), 0, 2));
     }
 
     function onKey(e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.code === 'Space') {
         e.preventDefault();
         if (mode === 'title') begin();

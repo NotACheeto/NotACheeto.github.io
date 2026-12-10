@@ -167,6 +167,7 @@ export default {
 
     // ---- input ----
     L.on(canvas, 'pointerdown', (e) => {
+      if (e.button !== 0) return;
       const { x, y } = pointerPos(canvas, e);
       onTap(x, y);
     });
@@ -364,8 +365,9 @@ export default {
       for (const f of floats) {
         const half = f.str.length * 4;
         const x = clamp(f.x, half + 2, W - half - 2);
-        text(ctx, f.str, x + 1, Math.max(HUD_H + 2, f.y) + 1, { color: C.ink, align: 'center' });
-        text(ctx, f.str, x, Math.max(HUD_H + 2, f.y), { color: f.color, align: 'center' });
+        const y = clamp(f.y, HUD_H + 2, H - 10);
+        text(ctx, f.str, x + 1, y + 1, { color: C.ink, align: 'center' });
+        text(ctx, f.str, x, y, { color: f.color, align: 'center' });
       }
       if (flash > 0) {
         ctx.globalAlpha = Math.min(0.3, flash);
