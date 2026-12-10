@@ -1,0 +1,177 @@
+// Small looping "attract mode" scenes for the project cabinets (160x90 canvases).
+import { C, rect, frame, text, sprite } from './games/kit.js';
+
+const AW = 160;
+const AH = 90;
+
+// ---------- Taskit: a messy room with a detection box hopping between items ----------
+const ITEMS = [
+  { name: 'SOCK', x: 30, y: 70, rows: ['.pp.', '.pp.', '.pp.', 'ppp.', 'pppp'], c: { p: C.pink } },
+  { name: 'MUG', x: 120, y: 44, rows: ['bbbb.', 'bwwbb', 'bbbb.', 'bbbb.'], c: { b: C.blue, w: C.white } },
+  { name: 'BOOK', x: 70, y: 74, rows: ['rrrrrr', 'rwwwwr', 'rrrrrr'], c: { r: C.red, w: C.white } },
+  { name: 'BOX', x: 96, y: 66, rows: ['tttttt', 'tbbbbt', 'tttttt', 'tttttt', 'tttttt'], c: { t: C.tan, b: C.brown } },
+  { name: 'PAPER', x: 52, y: 62, rows: ['wwww', 'wddw', 'wwww', 'wddw'], c: { w: C.white, d: C.dim } },
+];
+const CONF = ['.93', '.88', '.97', '.91', '.85'];
+
+function taskit(ctx, t) {
+  // wall, window, floor
+  rect(ctx, 0, 0, AW, 60, C.night);
+  rect(ctx, 14, 10, 26, 20, C.line);
+  rect(ctx, 16, 12, 22, 16, C.blue);
+  rect(ctx, 26, 12, 2, 16, C.line);
+  rect(ctx, 110, 8, 18, 22, C.purple);
+  rect(ctx, 113, 11, 12, 6, C.pink);
+  rect(ctx, 0, 60, AW, 30, C.panel);
+  for (let x = 0; x < AW; x += 20) rect(ctx, x, 60, 1, 30, C.line);
+  // bed (left) and desk (right)
+  rect(ctx, 4, 50, 46, 14, C.brown);
+  rect(ctx, 6, 46, 42, 6, C.grey);
+  rect(ctx, 8, 43, 12, 5, C.white);
+  rect(ctx, 108, 50, 44, 4, C.brown);
+  rect(ctx, 110, 54, 3, 14, C.brown);
+  rect(ctx, 147, 54, 3, 14, C.brown);
+
+  ITEMS.forEach((it) => sprite(ctx, it.rows, it.x, it.y, it.c, 2));
+
+  // detection box hops between items
+  const i = Math.floor(t / 1.1) % ITEMS.length;
+  const it = ITEMS[i];
+  const w = it.rows[0].length * 2;
+  const h = it.rows.length * 2;
+  frame(ctx, it.x - 3, it.y - 3, w + 6, h + 6, C.mint);
+  const label = `${it.name} ${CONF[i]}`;
+  const lx = Math.min(Math.max(2, it.x - 3), AW - label.length * 8 - 2);
+  rect(ctx, lx - 1, it.y - 14, label.length * 8 + 2, 10, C.mint);
+  text(ctx, label, lx, it.y - 13, { color: C.ink });
+
+  // coach bar
+  rect(ctx, 0, 0, AW, 11, C.ink);
+  text(ctx, 'STEP 2: GRAB MUGS', 4, 2, { color: C.mint });
+}
+
+// ---------- BioTycoon: a wobbling cell, ATP ticking up, a virus that pops ----------
+function disk(ctx, cx, cy, r, color, wob = 0, t = 0) {
+  for (let dy = -r; dy <= r; dy++) {
+    const half = Math.sqrt(r * r - dy * dy) * (1 + wob * Math.sin(t * 3 + dy * 0.35));
+    rect(ctx, cx - half, cy + dy, half * 2, 1, color);
+  }
+}
+const VIRUS = ['.g.g.', 'ggggg', '.gdg.', 'ggggg', '.g.g.'];
+
+function bio(ctx, t) {
+  rect(ctx, 0, 0, AW, AH, C.ink);
+  // drifting blood-cell specks
+  ctx.globalAlpha = 0.35;
+  for (let i = 0; i < 9; i++) {
+    const x = (i * 41 + t * (6 + (i % 3) * 3)) % (AW + 10) - 5;
+    const y = (i * 23) % AH;
+    rect(ctx, x, y, 4, 2, C.red);
+  }
+  ctx.globalAlpha = 1;
+
+  const cx = 64;
+  const cy = 50;
+  disk(ctx, cx, cy, 25, C.pink, 0.04, t);
+  disk(ctx, cx, cy, 22, C.red, 0.04, t + 0.4);
+  disk(ctx, cx + 4, cy - 2, 8, C.purple);
+  rect(ctx, cx + 3, cy - 4, 3, 3, C.pink);
+  rect(ctx, cx - 12, cy + 6, 6, 3, C.orange);
+  rect(ctx, cx - 9, cy - 10, 5, 3, C.orange);
+  rect(ctx, cx + 10, cy + 9, 6, 3, C.orange);
+
+  // virus drifts in from the right, then pops
+  const cycle = t % 4;
+  if (cycle < 3) {
+    const vx = 150 - cycle * 18;
+    const vy = 30 + Math.sin(t * 4) * 3;
+    sprite(ctx, VIRUS, vx, vy, { g: C.green, d: C.ink }, 2);
+  } else {
+    const k = cycle - 3;
+    text(ctx, '+5', 98, 26 - k * 10, { color: C.gold });
+  }
+
+  rect(ctx, 0, 0, AW, 11, C.ink);
+  text(ctx, `ATP ${Math.floor(120 + t * 9) % 10000}`, 4, 2, { color: C.gold });
+}
+
+// ---------- Arb bot: SUM line vs the $1.00 line, flagging the dips ----------
+function sumAt(s) {
+  const base = 1.025 + 0.012 * Math.sin(s * 1.7) + 0.007 * Math.sin(s * 4.3);
+  const phase = ((s % 5) + 5) % 5;
+  const dip = phase > 3.4 && phase < 4.4 ? Math.sin(((phase - 3.4) / 1) * Math.PI) * 0.07 : 0;
+  return base - dip;
+}
+const yOf = (v) => Math.round(52 - (v - 1) * 520);
+
+function arb(ctx, t) {
+  rect(ctx, 0, 0, AW, AH, C.ink);
+  for (let y = 16; y < AH; y += 12) rect(ctx, 0, y, AW, 1, C.night);
+  for (let x = (-(t * 30) % 20 + 20) % 20; x < AW; x += 20) rect(ctx, x, 12, 1, AH, C.night);
+  // dashed $1.00 line
+  const y1 = yOf(1);
+  for (let x = 0; x < AW; x += 6) rect(ctx, x, y1, 3, 1, C.gold);
+  // the line itself, newest sample at the right edge
+  let prev = null;
+  for (let x = 0; x < AW; x++) {
+    const v = sumAt(t - (AW - 1 - x) * 0.03);
+    const y = yOf(v);
+    const col = v < 1 ? C.green : C.blue;
+    if (prev !== null) {
+      const lo = Math.min(prev, y);
+      const hi = Math.max(prev, y);
+      rect(ctx, x, lo, 1, hi - lo + 1, col);
+    } else {
+      rect(ctx, x, y, 1, 1, col);
+    }
+    if (v < 1) rect(ctx, x, y1 + 1, 1, y - y1, 'rgba(92, 255, 122, 0.18)');
+    prev = y;
+  }
+  const now = sumAt(t);
+  rect(ctx, 0, 0, AW, 12, C.ink);
+  text(ctx, `SUM $${now.toFixed(2)}`, 4, 2, { color: now < 1 ? C.green : C.white });
+  if (now < 1 && Math.floor(t * 4) % 2 === 0) text(ctx, 'ARB!', AW - 36, 2, { color: C.gold });
+}
+
+const SCENES = { taskit, bio, arb };
+
+// Runs every attract canvas, only while it is on screen.
+export function startAttract(canvases, reduced) {
+  const items = [...canvases]
+    .map((canvas) => {
+      const draw = SCENES[canvas.dataset.attract];
+      if (!draw) return null;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      return { canvas, ctx, draw, visible: false };
+    })
+    .filter(Boolean);
+
+  const paint = (it, t) => it.draw(it.ctx, t);
+
+  if (reduced) {
+    const paintAll = () => items.forEach((it) => paint(it, 3.8));
+    paintAll();
+    document.fonts?.ready.then(paintAll);
+    return;
+  }
+
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      const it = items.find((i) => i.canvas === e.target);
+      if (it) it.visible = e.isIntersecting;
+    });
+  });
+  items.forEach((it) => io.observe(it.canvas));
+
+  const t0 = performance.now();
+  let last = 0;
+  const tick = (now) => {
+    requestAnimationFrame(tick);
+    if (now - last < 33) return; // ~30 fps is plenty
+    last = now;
+    const t = (now - t0) / 1000;
+    items.forEach((it) => it.visible && paint(it, t));
+  };
+  requestAnimationFrame(tick);
+}

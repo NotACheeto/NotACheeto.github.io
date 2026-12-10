@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Benjamin Markway</title>
+  <meta name="description" content="Benjamin Markway: mechanical engineering and mathematics student at the University of Missouri. Projects, minigames and more.">
+  <meta name="theme-color" content="#0b0b1a">
+  <meta property="og:title" content="Benjamin Markway">
+  <meta property="og:description" content="Projects by Benjamin Markway, each with a playable minigame.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#projects">Skip to projects</a>
+
+  <header class="topbar">
+    <a class="logo" href="#top" aria-label="Back to top">BM</a>
+    <nav aria-label="Sections">
+      <a href="#projects">Projects</a>
+      <a href="#about">About</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <!-- HERO -->
+    <section class="hero" aria-labelledby="hero-name">
+      <canvas class="hero-sky" id="sky" aria-hidden="true"></canvas>
+      <div class="hero-inner">
+        <p class="kicker">Player 1</p>
+        <h1 id="hero-name" class="hero-name">Benjamin<br>Markway</h1>
+        <p class="hero-sub">Mechanical engineering &amp; mathematics<br>University of Missouri&ndash;Columbia</p>
+        <a class="btn btn-start" href="#projects"><span class="blink" aria-hidden="true">&#9654;</span> Press start</a>
+      </div>
+    </section>
+
+    <!-- PROJECTS -->
+    <section id="projects" class="section" aria-labelledby="projects-title">
+      <div class="section-head">
+        <p class="kicker">Stage select</p>
+        <h2 id="projects-title">Projects</h2>
+        <p class="section-lead">Three things I've built. Each one comes with a small game you can play right here.</p>
+      </div>
+
+      <!-- Taskit -->
+      <article class="cab reveal" style="--accent: var(--mint)" aria-labelledby="taskit-title">
+        <div class="cab-screen">
+          <canvas class="attract" data-attract="taskit" width="160" height="90" aria-hidden="true"></canvas>
+          <button class="btn btn-play" data-game="declutter" data-title="Declutter Dash">
+            <span aria-hidden="true">&#9654;</span> Play Declutter Dash
+          </button>
+          <p class="best" data-best="declutter"></p>
+        </div>
+        <div class="cab-info">
+          <p class="cab-tag">Hackathon &middot; TigerHacks 2026</p>
+          <h3 id="taskit-title">Taskit</h3>
+          <p class="cab-lead">A gentle decluttering coach for your phone. Snap a photo of a messy room and it turns the mess into a short, guided cleanup.</p>
+          <ul class="cab-points">
+            <li>A vision pipeline reads the photo: Claude reasons about the scene, Grounding&nbsp;DINO boxes each item and SAM&nbsp;2.1 traces its outline.</li>
+            <li>An AI coach turns one photo into a 10&ndash;15 minute run of small steps.</li>
+            <li>Installable web app (PWA) on Express, with a FastAPI backend.</li>
+          </ul>
+          <p class="cab-role"><span>My part</span> Everything around organizing the AI agents in the build and writing their instructions. Built with a team of four.</p>
+          <ul class="chips" aria-label="Tech used">
+            <li>Python</li><li>FastAPI</li><li>JavaScript</li><li>PWA</li><li>Claude</li><li>Grounding DINO</li><li>SAM 2.1</li>
+          </ul>
+          <a class="link" href="https://github.com/annamarkway/tigerhacks-2026" target="_blank" rel="noopener">View on GitHub <span aria-hidden="true">&#8599;</span></a>
+        </div>
+      </article>
+
+      <!-- BioTycoon -->
+      <article class="cab cab--flip reveal" style="--accent: var(--red)" aria-labelledby="bio-title">
+        <div class="cab-screen">
+          <canvas class="attract" data-attract="bio" width="160" height="90" aria-hidden="true"></canvas>
+          <button class="btn btn-play" data-game="cell" data-title="Cell Surge">
+            <span aria-hidden="true">&#9654;</span> Play Cell Surge
+          </button>
+          <p class="best" data-best="cell"></p>
+        </div>
+        <div class="cab-info">
+          <p class="cab-tag">Android game &middot; Solo project</p>
+          <h3 id="bio-title">BioTycoon</h3>
+          <p class="cab-lead">A retro pixel-art idle tycoon set inside the human body. Grow cells, build up organ systems and fight off infections.</p>
+          <ul class="cab-points">
+            <li>Cellular upgrades, research, organ systems and a codex.</li>
+            <li>Pathogen events, DNA prestige resets and offline idle progress.</li>
+            <li>Native Android in Kotlin with Jetpack Compose. Saves locally with Room.</li>
+          </ul>
+          <p class="cab-role"><span>Status</span> Built solo. Not released yet.</p>
+          <ul class="chips" aria-label="Tech used">
+            <li>Kotlin</li><li>Jetpack Compose</li><li>Room</li><li>Coroutines</li><li>Android</li>
+          </ul>
+          <a class="link" href="https://github.com/NotACheeto/BioTycoon" target="_blank" rel="noopener">View on GitHub <span aria-hidden="true">&#8599;</span></a>
+        </div>
+      </article>
+
+      <!-- Kalshi / Polymarket arb -->
+      <article class="cab reveal" style="--accent: var(--gold)" aria-labelledby="arb-title">
+        <div class="cab-screen">
+          <canvas class="attract" data-attract="arb" width="160" height="90" aria-hidden="true"></canvas>
+          <button class="btn btn-play" data-game="arb" data-title="Spot the Arb">
+            <span aria-hidden="true">&#9654;</span> Play Spot the Arb
+          </button>
+          <p class="best" data-best="arb" data-money></p>
+        </div>
+        <div class="cab-info">
+          <p class="cab-tag">Trading bot &middot; Solo project</p>
+          <h3 id="arb-title">Kalshi &times; Polymarket Arb Bot</h3>
+          <p class="cab-lead">A Python engine that trades the same 15-minute Bitcoin up/down market on Kalshi and Polymarket&nbsp;US. When YES on one side plus NO on the other costs less than $1.00, buying both locks in the gap.</p>
+          <ul class="cab-points">
+            <li>A 7-state leg-risk state machine hedges when only one side fills. Immediate-or-cancel limit orders only.</li>
+            <li>Risk limits: $10 per trade, and a $5 daily loss trips a kill switch.</li>
+            <li>Paper trading by default, a live FastAPI + WebSocket dashboard, and deploy scripts for AWS EC2.</li>
+          </ul>
+          <p class="cab-role"><span>Status</span> Built solo. It has run live and is profitable so far.</p>
+          <ul class="chips" aria-label="Tech used">
+            <li>Python</li><li>FastAPI</li><li>WebSockets</li><li>httpx</li><li>Pydantic</li><li>AWS EC2</li>
+          </ul>
+          <a class="link" href="https://github.com/NotACheeto/Kalshi_POLY_ARB" target="_blank" rel="noopener">View on GitHub <span aria-hidden="true">&#8599;</span></a>
+        </div>
+      </article>
+    </section>
+
+    <!-- ABOUT -->
+    <section id="about" class="section" aria-labelledby="about-title">
+      <div class="section-head">
+        <p class="kicker">Character select</p>
+        <h2 id="about-title">About me</h2>
+      </div>
+
+      <div class="about reveal">
+        <div class="about-card">
+          <dl class="stats">
+            <div><dt>Name</dt><dd>Benjamin Markway</dd></div>
+            <div><dt>School</dt><dd>University of Missouri&ndash;Columbia</dd></div>
+            <div><dt>Class</dt><dd>Freshman</dd></div>
+            <div><dt>Majors</dt><dd>Mechanical Engineering<br>Mathematics</dd></div>
+          </dl>
+          <p class="about-text">I'm a freshman at Mizzou studying mechanical engineering and mathematics. I'm into finance, trading and real estate, and away from the screen I like to rock climb and hike.</p>
+        </div>
+
+        <div class="inventory">
+          <h3 class="inv-title">Inventory</h3>
+          <ul class="inv-grid">
+            <li><canvas data-icon="coin" width="16" height="16" aria-hidden="true"></canvas>Finance</li>
+            <li><canvas data-icon="chart" width="16" height="16" aria-hidden="true"></canvas>Trading</li>
+            <li><canvas data-icon="house" width="16" height="16" aria-hidden="true"></canvas>Real estate</li>
+            <li><canvas data-icon="hold" width="16" height="16" aria-hidden="true"></canvas>Rock climbing</li>
+            <li><canvas data-icon="mountain" width="16" height="16" aria-hidden="true"></canvas>Hiking</li>
+          </ul>
+
+          <div class="bonus">
+            <p class="bonus-tag">Bonus stage</p>
+            <p class="bonus-text">How high can you climb before your grip gives out?</p>
+            <button class="btn btn-play" data-game="climb" data-title="Send It">
+              <span aria-hidden="true">&#9650;</span> Play Send It
+            </button>
+            <p class="best" data-best="climb" data-unit=" m"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section id="contact" class="section contact" aria-labelledby="contact-title">
+      <p class="kicker">Continue?</p>
+      <h2 id="contact-title">Say hi</h2>
+      <p class="section-lead">Want to talk about a project, trading or a climbing spot? Reach out.</p>
+      <div class="contact-links">
+        <a class="btn btn-big" href="mailto:bjmarkway@outlook.com">Email me</a>
+        <a class="btn btn-big btn-ghost" href="https://github.com/NotACheeto" target="_blank" rel="noopener">GitHub</a>
+      </div>
+      <p class="contact-plain">bjmarkway@outlook.com</p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>&copy; 2026 Benjamin Markway</p>
+    <p class="footer-hint">Psst: &uarr; &uarr; &darr; &darr; &larr; &rarr; &larr; &rarr; B A</p>
+  </footer>
+
+  <!-- Game window -->
+  <dialog class="game" id="game" aria-labelledby="game-title">
+    <div class="game-bar">
+      <h2 id="game-title" class="game-title">Game</h2>
+      <button class="game-close" type="button" aria-label="Close game">&times;</button>
+    </div>
+    <div class="game-stage" id="game-stage"></div>
+    <p class="game-controls" id="game-controls"></p>
+    <p class="game-esc">Esc or &times; to close</p>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
