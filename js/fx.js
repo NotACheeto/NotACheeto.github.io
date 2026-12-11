@@ -1,0 +1,279 @@
+// Page effects: world themes, the stretchy name, the price ticker,
+// drifting cells, the tilting monitor, contour lines and contact stars.
+import { rand, clamp, pick } from './games/kit.js';
+
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const THEME_BG = { night: '#0b0b1a', taskit: '#dcf3ea', bio: '#1d0711', arb: '#040906', about: '#f7e6cf' };
+
+// Runs draw(t) every frame while el is on screen (never under reduced motion).
+function whileVisible(el, draw) {
+  let on = false;
+  let raf = 0;
+  const t0 = performance.now();
+  const tick = (now) => {
+    draw((now - t0) / 1000);
+    if (on) raf = requestAnimationFrame(tick);
+  };
+  new IntersectionObserver(([e]) => {
+    on = e.isIntersecting;
+    cancelAnimationFrame(raf);
+    if (on) raf = requestAnimationFrame(tick);
+  }).observe(el);
+}
+
+// ---------- World themes + nav + titles ----------
+function worlds() {
+  const sections = [...document.querySelectorAll('.world[data-theme]')];
+  const links = [...document.querySelectorAll('.hud nav a')];
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        const theme = e.target.dataset.theme;
+        document.body.dataset.theme = theme;
+        if (meta) meta.content = THEME_BG[theme] || THEME_BG.night;
+        links.forEach((a) => a.classList.toggle('active', a.getAttribute('href') === `#${e.target.id}`));
+      }
+    },
+    { rootMargin: '-48% 0px -50% 0px' },
+  );
+  sections.forEach((s) => io.observe(s));
+
+  // Big titles stretch open the first time they come into view.
+  const titleIO = new IntersectionObserver(
+    (entries) => entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      e.target.classList.add('in');
+      titleIO.unobserve(e.target);
+    }),
+    { threshold: 0.6 },
+  );
+  document.querySelectorAll('[data-stretch-in], .contact-title').forEach((t) => titleIO.observe(t));
+}
+
+// ---------- HUD background + scroll progress ----------
+function scrollUi() {
+  const hud = document.querySelector('.hud');
+  const bar = document.querySelector('.progress span');
+  const tilts = [...document.querySelectorAll('[data-tilt]')];
+  let queued = false;
+  const update = () => {
+    queued = false;
+    const max = document.documentElement.scrollHeight - innerHeight;
+    bar.style.setProperty('--progress', max > 0 ? (scrollY / max).toFixed(4) : 0);
+    hud.classList.toggle('solid', scrollY > innerHeight * 0.5);
+    if (!reduced) {
+      for (const el of tilts) {
+        const r = el.getBoundingClientRect();
+        const p = clamp((innerHeight - r.top) / (innerHeight * 0.8), 0, 1);
+        el.style.setProperty('--p', p.toFixed(3));
+      }
+    }
+  };
+  addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
+  addEventListener('resize', update);
+  update();
+}
+
+// ---------- Hero name: letters stretch toward the cursor ----------
+function stretchName(h1) {
+  const REST_W = innerWidth < 600 ? 84 : 96; // narrower on phones so "Markway" fits
+  const REST_WG = 800;
+  h1.setAttribute('aria-label', h1.textContent.replace(/\s+/g, ' ').trim());
+  const chars = [];
+  h1.querySelectorAll('.line').forEach((line) => {
+    const text = line.textContent;
+    line.textContent = '';
+    line.setAttribute('aria-hidden', 'true');
+    for (const c of text) {
+      const span = document.createElement('span');
+      span.className = 'ch';
+      span.textContent = c;
+      line.append(span);
+      chars.push({ el: span, w: reduced ? REST_W : 50, wg: reduced ? REST_WG : 200, tw: REST_W, twg: REST_WG });
+    }
+  });
+  const apply = (c) => {
+    c.el.style.fontStretch = `${c.w.toFixed(1)}%`;
+    c.el.style.fontWeight = Math.round(c.wg);
+  };
+  chars.forEach(apply);
+  if (reduced) return;
+
+  let mouse = null;
+  const start = performance.now();
+  h1.closest('.hero').addEventListener('pointermove', (e) => { mouse = { x: e.clientX, y: e.clientY }; });
+  h1.closest('.hero').addEventListener('pointerleave', () => { mouse = null; });
+
+  whileVisible(h1, () => {
+    const since = performance.now() - start;
+    chars.forEach((c, i) => {
+      // intro: letters snap open one after another
+      if (since < 400 + i * 55) return;
+      let f = 0;
+      if (mouse) {
+        const r = c.el.getBoundingClientRect();
+        const d = Math.hypot(mouse.x - (r.left + r.width / 2), mouse.y - (r.top + r.height / 2));
+        f = Math.max(0, 1 - d / 260);
+      }
+      c.tw = REST_W + 40 * f * f;
+      c.twg = REST_WG + 100 * f;
+      c.w += (c.tw - c.w) * 0.16;
+      c.wg += (c.twg - c.wg) * 0.16;
+      apply(c);
+    });
+  });
+}
+
+// ---------- Ticker tape for the arb world ----------
+function ticker(track) {
+  let yes = 51;
+  let no = 50;
+  const fields = () => {
+    const sum = yes + no;
+    return [
+      ['BTC 15M UP/DOWN', null],
+      ['KALSHI YES', 'yes'], ['POLY NO', 'no'], ['SUM', 'sum'],
+      ['SPREAD', 'spread'], ['MAX/TRADE', '$10.00'], ['KILL SWITCH', '-$5.00'],
+      ['ORDERS', 'IOC'], ['LEG FSM', '7 STATES'], ['ARB', sum < 100 ? 'OPEN' : 'NONE'],
+    ];
+  };
+  const fmt = (c) => `$${(c / 100).toFixed(2)}`;
+  const value = (k) => ({ yes: fmt(yes), no: fmt(no), sum: fmt(yes + no), spread: `${yes + no - 100 >= 0 ? '+' : ''}${yes + no - 100}c` }[k] ?? k);
+  const html = fields().map(([label, k]) => (k ? `<span>${label} <b data-k="${k}">${value(k)}</b></span>` : `<span>${label}</span>`)).join('');
+  track.innerHTML = html + html; // two copies so the loop is seamless
+  if (reduced) return;
+  setInterval(() => {
+    const py = yes;
+    const pn = no;
+    yes = clamp(yes + pick([-1, 0, 1]), 42, 58);
+    no = clamp(Math.random() < 0.15 ? 97 - yes : 101 + Math.round(rand(0, 3)) - yes, 40, 60);
+    track.querySelectorAll('b[data-k]').forEach((b) => {
+      const k = b.dataset.k;
+      const v = value(k);
+      if (b.textContent === v) return;
+      b.textContent = v;
+      const dir = k === 'yes' ? yes - py : k === 'no' ? no - pn : k === 'sum' ? -(yes + no - 100) : 0;
+      b.classList.toggle('up', dir > 0);
+      b.classList.toggle('down', dir < 0);
+    });
+  }, 900);
+}
+
+// ---------- Drifting pixel cells behind BioTycoon ----------
+function cells(canvas) {
+  const ctx = canvas.getContext('2d');
+  const S = 4; // canvas pixels are 4 css px
+  let w = 0;
+  let h = 0;
+  let list = [];
+  const COLORS = ['#ff4d6d', '#ff8fab', '#b3264a'];
+  const resize = () => {
+    w = Math.ceil(canvas.clientWidth / S);
+    h = Math.ceil(canvas.clientHeight / S);
+    canvas.width = w;
+    canvas.height = h;
+    list = Array.from({ length: Math.round((w * h) / 2600) + 6 }, () => ({
+      x: rand(0, w), y: rand(0, h), r: Math.round(rand(3, 9)),
+      vx: rand(-2, 2), vy: rand(-4, -1.5), c: pick(COLORS), ph: rand(0, 6.28),
+    }));
+  };
+  const disk = (cx, cy, r, color) => {
+    ctx.fillStyle = color;
+    for (let dy = -r; dy <= r; dy++) {
+      const half = Math.round(Math.sqrt(r * r - dy * dy));
+      ctx.fillRect(Math.round(cx - half), Math.round(cy + dy), half * 2, 1);
+    }
+  };
+  const draw = (t) => {
+    ctx.clearRect(0, 0, w, h);
+    for (const c of list) {
+      const x = ((c.x + c.vx * t + Math.sin(t * 0.6 + c.ph) * 3) % (w + 20) + w + 20) % (w + 20) - 10;
+      const y = ((c.y + c.vy * t) % (h + 20) + h + 20) % (h + 20) - 10;
+      ctx.globalAlpha = 0.35;
+      disk(x, y, c.r, c.c);
+      ctx.globalAlpha = 0.6;
+      disk(x + c.r * 0.25, y - c.r * 0.2, Math.max(1, Math.round(c.r * 0.35)), '#2c0d1b');
+    }
+    ctx.globalAlpha = 1;
+  };
+  resize();
+  addEventListener('resize', resize);
+  if (reduced) draw(0);
+  else whileVisible(canvas, draw);
+}
+
+// ---------- Topographic contour lines behind About ----------
+function topo(svg) {
+  const W = 1440;
+  const H = 1000;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const NS = 'http://www.w3.org/2000/svg';
+  const g = document.createElementNS(NS, 'g');
+  for (let k = -2; k < 18; k++) {
+    let d = '';
+    for (let x = -60; x <= W + 60; x += 24) {
+      const y = k * 62
+        + 46 * Math.sin(x * 0.0042 + k * 0.55)
+        + 22 * Math.sin(x * 0.011 + k * 1.7)
+        + 10 * Math.sin(x * 0.027 - k);
+      d += `${d ? 'L' : 'M'}${x} ${y.toFixed(1)}`;
+    }
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', d);
+    if (k % 5 === 0) path.setAttribute('class', 'index');
+    g.append(path);
+  }
+  svg.append(g);
+}
+
+// ---------- Twinkling stars behind Contact ----------
+function stars(canvas) {
+  const ctx = canvas.getContext('2d');
+  const S = 3;
+  let w = 0;
+  let h = 0;
+  let list = [];
+  const resize = () => {
+    w = Math.ceil(canvas.clientWidth / S);
+    h = Math.ceil(canvas.clientHeight / S);
+    canvas.width = w;
+    canvas.height = h;
+    list = Array.from({ length: Math.round((w * h) / 120) }, () => ({
+      x: Math.floor(rand(0, w)), y: Math.floor(rand(0, h)), sp: rand(0.5, 2.2), ph: rand(0, 6.28),
+      big: Math.random() < 0.08, c: pick(['#f4f4ff', '#f4f4ff', '#a6a6cf', '#ffd34d', '#4dabff']),
+    }));
+  };
+  const draw = (t) => {
+    ctx.clearRect(0, 0, w, h);
+    for (const s of list) {
+      const tw = Math.sin(t * s.sp + s.ph);
+      if (tw < -0.5) continue;
+      ctx.globalAlpha = tw > 0.4 ? 1 : 0.5;
+      ctx.fillStyle = s.c;
+      ctx.fillRect(s.x, s.y, s.big ? 2 : 1, s.big ? 2 : 1);
+    }
+    ctx.globalAlpha = 1;
+  };
+  resize();
+  addEventListener('resize', resize);
+  if (reduced) draw(0);
+  else whileVisible(canvas, draw);
+}
+
+export function startFx() {
+  worlds();
+  scrollUi();
+  const name = document.querySelector('[data-stretch]');
+  if (name) stretchName(name);
+  const track = document.querySelector('.ticker-track');
+  if (track) ticker(track);
+  const cellsCanvas = document.querySelector('.cells-bg');
+  if (cellsCanvas) cells(cellsCanvas);
+  const topoSvg = document.querySelector('.topo');
+  if (topoSvg) topo(topoSvg);
+  const starCanvas = document.querySelector('.stars-bg');
+  if (starCanvas) stars(starCanvas);
+}

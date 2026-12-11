@@ -1,7 +1,7 @@
 import { C, sprite, rand, pick, clamp } from './games/kit.js';
 import { startAttract } from './attract.js';
+import { startFx } from './fx.js';
 
-document.documentElement.classList.add('js');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- Games ----------
@@ -102,72 +102,10 @@ function showBests() {
       return;
     }
     const shown = 'money' in el.dataset ? `$${(n / 100).toFixed(2)}` : `${n}${el.dataset.unit || ''}`;
-    el.textContent = `YOUR BEST: ${shown}`;
+    el.textContent = `Your best: ${shown}`;
   });
 }
 showBests();
-
-// ---------- Top bar + active section ----------
-const topbar = document.querySelector('.topbar');
-const onScroll = () => topbar.classList.toggle('scrolled', window.scrollY > 40);
-window.addEventListener('scroll', onScroll, { passive: true });
-onScroll();
-
-const navLinks = [...document.querySelectorAll('.topbar nav a')];
-const sectionIO = new IntersectionObserver(
-  (entries) => {
-    entries.forEach((e) => {
-      if (!e.isIntersecting) return;
-      // the hero has no id, so nothing is highlighted while it's in view
-      navLinks.forEach((a) => a.classList.toggle('active', !!e.target.id && a.getAttribute('href') === `#${e.target.id}`));
-    });
-  },
-  { rootMargin: '-45% 0px -50% 0px' },
-);
-[document.querySelector('.hero'), ...['projects', 'about', 'contact'].map((id) => document.getElementById(id))].forEach((el) => sectionIO.observe(el));
-
-// ---------- Reveal on scroll ----------
-const revealIO = new IntersectionObserver(
-  (entries) => {
-    entries.forEach((e) => {
-      if (e.isIntersecting) {
-        e.target.classList.add('in');
-        revealIO.unobserve(e.target);
-      }
-    });
-  },
-  { threshold: 0.12 },
-);
-document.querySelectorAll('.reveal').forEach((el) => revealIO.observe(el));
-
-// ---------- Pixel icons (8x8 drawn at 2x) ----------
-const ICONS = {
-  coin: {
-    rows: ['..oooo..', '.oyyyyo.', 'oywyoyyo', 'oywyoyyo', 'oyyyoyyo', 'oyyyoyyo', '.oyyyyo.', '..oooo..'],
-    c: { o: '#b8922a', y: C.gold, w: C.white },
-  },
-  chart: {
-    rows: ['........', '.....ggg', '......gg', '.....g.g', '..g.g...', '.g.g....', 'g.......', 'dddddddd'],
-    c: { g: C.green, d: C.dim },
-  },
-  house: {
-    rows: ['...rr...', '..rrrr..', '.rrrrrr.', 'rrrrrrrr', '.tttttt.', '.tbbtdt.', '.tbbtdt.', '.ttttdt.'],
-    c: { r: C.red, t: C.tan, b: C.blue, d: C.brown },
-  },
-  hold: {
-    rows: ['..pppp..', '.pppppp.', 'pppppppp', 'pppddppp', 'pppddppp', 'pppppppp', '.pppppp.', '..pppp..'],
-    c: { p: C.purple, d: C.ink },
-  },
-  mountain: {
-    rows: ['........', '...w....', '..ww....', '..sss.w.', '.ssssssw', '.sssssss', 'ssssssss', 'gggggggg'],
-    c: { w: C.white, s: C.grey, g: C.green },
-  },
-};
-document.querySelectorAll('canvas[data-icon]').forEach((cv) => {
-  const icon = ICONS[cv.dataset.icon];
-  if (!icon) return;
-  sprite(cv.getContext('2d'), icon.rows, 0, 0, icon.c, 2);
-});
 
 // ---------- Hero sky: stars, moon and parallax mountains ----------
 function heroSky(canvas) {
@@ -317,6 +255,7 @@ function heroSky(canvas) {
   requestAnimationFrame(tick);
 }
 heroSky(document.getElementById('sky'));
+startFx();
 startAttract(document.querySelectorAll('canvas.attract'), reduced);
 
 // ---------- Easter egg: the Konami code ----------

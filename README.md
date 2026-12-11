@@ -1,6 +1,6 @@
 # notacheeto.github.io
 
-Personal site for Benjamin Markway, built as a pixel-art arcade with small playable minigames.
+Personal site for Benjamin Markway. Each project is its own themed "world" that the page cross-fades into as you scroll, with small playable minigames along the way.
 
 Plain HTML, CSS and JavaScript (ES modules). There's no build step, and GitHub Pages serves the files as they are.
 
@@ -18,10 +18,12 @@ Then open http://localhost:8123.
 
 | Path | What it is |
 |---|---|
-| `index.html` | The page: hero, projects, about, contact |
-| `css/style.css` | All styles |
-| `js/main.js` | Game window, hero sky, icons, best scores, easter egg |
-| `js/attract.js` | Looping animations on the project cards |
+| `index.html` | The page: hero, one section per project, about, contact |
+| `css/style.css` | All styles. World themes are registered `@property` colors on `body[data-theme]`, so they animate |
+| `js/main.js` | Game window, hero night sky, best scores, easter egg |
+| `js/fx.js` | Theme switching, the stretchy hero name, ticker, drifting cells, monitor tilt, contour lines, stars |
+| `js/attract.js` | Looping pixel scenes shown in each game's frame |
+| `assets/img/` | Screenshots |
 | `js/games/kit.js` | Shared helpers and palette for the minigames |
 | `js/games/*.js` | The minigames. Each exports `{ id, title, controls, start(canvas) }`, and `start` returns a `stop` function |
 

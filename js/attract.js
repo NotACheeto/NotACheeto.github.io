@@ -134,7 +134,53 @@ function arb(ctx, t) {
   if (now < 1 && Math.floor(t * 4) % 2 === 0) text(ctx, 'ARB!', AW - 36, 2, { color: C.gold });
 }
 
-const SCENES = { taskit, bio, arb };
+// ---------- Send It: a climber working up a wall ----------
+const CLIMBER = ['.ttt.', '.ttt.', 'rrrrr', 'r.r.r', '.nnn.', '.n.n.', '.n.n.'];
+const HOLD_COLORS = [C.gold, C.pink, C.green, C.orange];
+const WALL_X = 56;
+const WALL_W = 48;
+const ROW_H = 16;
+const laneOf = (row) => ((row * 2654435761) >>> 0) % 3; // fixed pseudo-random lane per row
+
+function climb(ctx, t) {
+  // sky, far peaks with snow, near hills
+  rect(ctx, 0, 0, AW, AH, C.blue);
+  for (let x = 0; x < AW; x++) {
+    const peak = 44 + Math.abs(((x * 3) % 60) - 30) * 0.7;
+    rect(ctx, x, peak, 1, AH - peak, C.grey);
+    if (peak < 52) rect(ctx, x, peak, 1, 2, C.white);
+    const hill = 70 + Math.round(Math.sin(x * 0.08) * 4);
+    rect(ctx, x, hill, 1, AH - hill, C.teal);
+  }
+  // wall with a fixed speckle texture
+  rect(ctx, WALL_X - 1, 0, WALL_W + 2, AH, C.ink);
+  rect(ctx, WALL_X, 0, WALL_W, AH, C.brown);
+  const climbed = t * 1.6; // rows per second
+  const scroll = (climbed % 1) * ROW_H;
+  for (let i = 0; i < 40; i++) {
+    const y = ((i * 37) % AH + scroll * 1) % AH;
+    rect(ctx, WALL_X + ((i * 17) % (WALL_W - 2)), y, 2, 1, C.tan);
+  }
+  // holds: one per row, scrolling down as the climber goes up
+  const baseRow = Math.floor(climbed);
+  for (let k = -1; k < 7; k++) {
+    const row = baseRow + k;
+    const y = 62 - k * ROW_H + scroll;
+    const x = WALL_X + 6 + laneOf(row) * 16;
+    rect(ctx, x, y, 6, 3, HOLD_COLORS[row % HOLD_COLORS.length]);
+  }
+  // climber eases toward the lane of the next hold
+  const from = WALL_X + 6 + laneOf(baseRow) * 16;
+  const to = WALL_X + 6 + laneOf(baseRow + 1) * 16;
+  const k = climbed % 1;
+  const cx = from + (to - from) * Math.min(1, k * 1.6);
+  sprite(ctx, CLIMBER, cx, 54 - Math.sin(k * Math.PI) * 4, { t: C.tan, r: C.red, n: C.night });
+
+  rect(ctx, 0, 0, AW, 11, C.ink);
+  text(ctx, `${Math.floor(climbed) * 2}M`, 4, 2, { color: C.white });
+}
+
+const SCENES = { taskit, bio, arb, climb };
 
 // Runs every attract canvas, only while it is on screen.
 export function startAttract(canvases, reduced) {
