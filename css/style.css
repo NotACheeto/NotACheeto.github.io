@@ -576,6 +576,33 @@ kbd { font: 400 11px/1 var(--mono); padding: 3px 5px; border: 1px solid currentC
 @keyframes snack { to { transform: translateY(70px) rotate(var(--spin, 180deg)); opacity: 0; } }
 .ach-list li.secret { color: color-mix(in srgb, var(--muted) 70%, transparent); font-style: italic; }
 
+/* Next levels: a route of four stops */
+.route {
+  grid-column: 1 / -1; position: relative; list-style: none; padding: 0;
+  margin: clamp(28px, 5vw, 72px) 0 0;
+  --gap: clamp(16px, 2.4vw, 36px);
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap);
+}
+.route::before { /* the dotted trail between pins */
+  content: ""; position: absolute; left: 18px; right: calc((100% - 3 * var(--gap)) / 4 - 14px); top: 52px; height: 4px;
+  background: repeating-linear-gradient(90deg, var(--accent) 0 8px, transparent 8px 16px);
+}
+.stop { position: relative; padding: 0 4px; }
+.stop-tag { display: block; height: 26px; font: 400 11px/1 "Press Start 2P", monospace; color: var(--accent); letter-spacing: 0.04em; }
+.stop-pin {
+  position: relative; z-index: 1; display: block; width: 28px; height: 28px; margin: 6px 0 22px;
+  background: var(--bg); border: 4px solid var(--fg); box-shadow: 4px 4px 0 var(--accent);
+}
+.stop--now .stop-pin { background: var(--accent); border-color: var(--accent); box-shadow: 4px 4px 0 var(--fg); }
+.stop--now .stop-pin::after { /* the puff marker hops over "now" */
+  content: ""; position: absolute; left: calc(100% + 14px); bottom: 2px; width: 34px; height: 24px;
+  background: var(--puff) center / contain no-repeat; image-rendering: pixelated;
+  animation: hop 0.6s var(--ease) infinite alternate;
+}
+.stop--last .stop-pin { border-style: dashed; }
+.stop h3 { margin: 0 0 10px; font: 900 clamp(22px, 2.3vw, 34px)/1.02 var(--display); font-stretch: 110%; letter-spacing: -0.02em; }
+.world .stop p { margin: 0; font-size: clamp(14.5px, 1.95vh, 16.5px); color: var(--muted); }
+
 /* Cipher room */
 .cipher-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); margin-top: clamp(24px, 4vw, 56px); align-items: start; }
 .world .cipher-label { display: block; margin-bottom: 10px; font: 400 13px/1.4 var(--mono); color: var(--muted); }
@@ -668,6 +695,12 @@ body.quake main { animation: quake 0.45s steps(6) 2; }
 /* ---------- Responsive ---------- */
 @media (max-width: 900px) {
   .hero-foot, .taskit-grid, .bio-grid, .arb-grid, .about-grid, .warp-grid, .dev-grid, .cipher-grid, .bp-grid { grid-template-columns: minmax(0, 1fr); }
+  .route { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-left: 48px; }
+  .topo-labels { display: none; } /* the map puzzle is a desktop find; phones have no clear band for it */
+  .route::before { left: 12px; right: auto; top: 8px; bottom: 8px; width: 4px; height: auto; background: repeating-linear-gradient(180deg, var(--accent) 0 8px, transparent 8px 16px); }
+  .stop-pin { position: absolute; left: -50px; top: 0; margin: 0; }
+  .stop-tag { height: auto; margin-bottom: 8px; }
+  .stop--now .stop-pin::after { left: -6px; top: calc(100% + 8px); bottom: auto; }
   .scroll-cue { display: none; }
   .frame { box-shadow: 8px 8px 0 var(--accent); }
 }
@@ -701,7 +734,7 @@ body.quake main { animation: quake 0.45s steps(6) 2; }
   html { scroll-behavior: auto; }
   body { transition: none; }
   .title, .contact-title { font-stretch: 112%; transition: none; }
-  .ticker-track, .topo g, .topo-labels, .vf-scan, .vf-rec::before, .scroll-cue::after, .next-arrow, .warp-streaks, .level-marker, .mark--nac { animation: none; }
+  .ticker-track, .topo g, .topo-labels, .vf-scan, .vf-rec::before, .scroll-cue::after, .next-arrow, .warp-streaks, .level-marker, .mark--nac, .stop--now .stop-pin::after { animation: none; }
   .warp-label b, .warp-label span { animation: none; opacity: 1; font-stretch: 120%; }
   .project--taskit::before, .project--arb::before { transform: none; }
   .monitor-body { transform: none; }

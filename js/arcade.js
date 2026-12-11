@@ -575,6 +575,7 @@ export function startArcade() {
   renderBoard();
   soundTest();
   levelSelect();
+  document.documentElement.style.setProperty('--puff', `url(${puffURL(2)})`);
   cipherRoom();
   devRoom();
   smallSecrets();
