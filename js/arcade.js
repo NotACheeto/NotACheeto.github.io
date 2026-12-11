@@ -27,11 +27,12 @@ const SOUNDS = {
   over: [[392, 0, 0.12], [330, 0.12, 0.12], [262, 0.24, 0.22]],
   best: [[523, 0, 0.07], [659, 0.07, 0.07], [784, 0.14, 0.07], [1047, 0.21, 0.22]],
   unlock: [[1047, 0, 0.06], [1319, 0.06, 0.06], [1568, 0.12, 0.16]],
+  warp: [[110, 0, 1.4, 'sawtooth', 1760], [220, 0.05, 1.3, 'square', 1320], [523, 1.45, 0.08], [659, 1.53, 0.08], [784, 1.61, 0.08], [1047, 1.69, 0.08], [1319, 1.77, 0.3]],
   konami: [[392, 0, 0.08], [523, 0.08, 0.08], [659, 0.16, 0.08], [784, 0.24, 0.08], [659, 0.32, 0.08], [784, 0.4, 0.08], [1047, 0.48, 0.3]],
 };
 
-export function play(name) {
-  if (!soundOn || !SOUNDS[name]) return;
+export function play(name, force = false) {
+  if ((!soundOn && !force) || !SOUNDS[name]) return;
   try {
     ac ??= new (window.AudioContext || window.webkitAudioContext)();
     if (ac.state === 'suspended') ac.resume();
@@ -43,7 +44,7 @@ export function play(name) {
       o.frequency.setValueAtTime(f, now + at);
       if (slide) o.frequency.exponentialRampToValueAtTime(slide, now + at + len);
       g.gain.setValueAtTime(0.0001, now + at);
-      g.gain.exponentialRampToValueAtTime(0.05, now + at + 0.008);
+      g.gain.exponentialRampToValueAtTime(type === 'sawtooth' ? 0.025 : 0.05, now + at + 0.008);
       g.gain.exponentialRampToValueAtTime(0.0001, now + at + len);
       o.connect(g).connect(ac.destination);
       o.start(now + at);
@@ -118,10 +119,11 @@ function renderBoard() {
     li.prepend(box);
     return li;
   }));
+  renderScores();
 }
 
 function trackTour() {
-  const sections = [...document.querySelectorAll('.world[id]')];
+  const sections = [...document.querySelectorAll('.world[id]:not(.warp)')];
   const seen = new Set();
   const io = new IntersectionObserver((es) => {
     es.forEach((e) => { if (e.isIntersecting) seen.add(e.target.id); });
@@ -151,21 +153,154 @@ function feed(input) {
   }
 }
 
+let warping = false;
 function celebrate() {
   debug('*** code complete ***');
-  play('konami');
-  rainPuffs();
-  showToast('+30 LIVES. STILL NOT A CHEETO.', 4200);
+  if (warping) return;
   unlock('konami');
+  warpTo();
+}
+
+// ---------- The warp: shake, hyperspace, dissolve into the secret level ----------
+const PUFF_ROWS = ['..oo....', '.oooo.o.', 'oooooooo', '.oyooooo', 'oooooyo.', '.oooooo.', '..oo.oo.', '........'];
+
+function revealWarpZone() {
+  const zone = document.getElementById('warp');
+  if (!zone) return null;
+  zone.hidden = false;
+  document.querySelectorAll('.nav-warp').forEach((a) => { a.hidden = false; });
+  renderScores();
+  return zone;
+}
+
+function warpTo() {
+  warping = true;
+  const dialog = document.querySelector('dialog[open]');
+  if (dialog) dialog.close();
+  play('warp', true); // the warp always plays its sound once: it's the payoff
+
+  const fx = document.createElement('div');
+  fx.className = 'warp-fx';
+  fx.setAttribute('aria-hidden', 'true');
+  const canvas = document.createElement('canvas');
+  const label = document.createElement('div');
+  label.className = 'warp-label';
+  label.innerHTML = '<b>Warp zone</b><span>World 00 unlocked</span>';
+  fx.append(canvas, label);
+  document.body.append(fx);
+  if (!reduced) document.body.classList.add('quake');
+
+  const S = 4; // chunky pixels
+  const w = Math.ceil(innerWidth / S);
+  const h = Math.ceil(innerHeight / S);
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  const cx = w / 2;
+  const cy = h / 2;
+  const stars = Array.from({ length: 260 }, () => ({ a: rand(0, Math.PI * 2), d: rand(2, Math.max(w, h)), s: rand(0.6, 1.6),
+    c: pick(['#ff8a1f', '#ffd34d', '#fff1dc', '#ff8a1f', '#ff5a1f']) }));
+  const puff = document.createElement('canvas');
+  puff.width = 8;
+  puff.height = 8;
+  sprite(puff.getContext('2d'), PUFF_ROWS, 0, 0, { o: '#ff8a1f', y: '#ffd34d' }, 1);
+  const cells = Array.from({ length: Math.ceil(w / 6) * Math.ceil(h / 6) }, () => Math.random());
+
+  const T_IN = reduced ? 0 : 2000;   // hyperspace length
+  const T_OUT = reduced ? 900 : 700; // dissolve length
+  const HOLD = reduced ? 1100 : 0;
+  const t0 = performance.now();
+  let revealed = false;
+  const tick = (now) => {
+    const t = now - t0;
+    ctx.fillStyle = '#140900';
+    ctx.fillRect(0, 0, w, h);
+    if (!reduced) {
+      const speed = Math.min(1, t / T_IN) ** 2.2;
+      for (const st of stars) {
+        st.d += (0.4 + speed * 9) * st.s;
+        if (st.d > Math.max(w, h)) st.d = rand(1, 10);
+        const len = 1 + speed * 26 * st.s;
+        const x1 = cx + Math.cos(st.a) * st.d;
+        const y1 = cy + Math.sin(st.a) * st.d;
+        // a streak of solid pixels pointing back at the centre
+        ctx.fillStyle = st.c;
+        const dx = Math.cos(st.a);
+        const dy = Math.sin(st.a);
+        const size = st.s > 1.2 ? 2 : 1;
+        for (let k = 0; k < len; k += 1) ctx.fillRect(Math.round(x1 - dx * k), Math.round(y1 - dy * k), size, size);
+      }
+      // the puff spins up and grows in the middle
+      const k = 2 + Math.min(1, t / T_IN) * 6;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(t / 160);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(puff, -4 * k, -4 * k, 8 * k, 8 * k);
+      ctx.restore();
+    }
+    const outStart = T_IN + HOLD;
+    if (t >= outStart - 120 && !revealed) {
+      revealed = true;
+      const zone = revealWarpZone();
+      if (zone) zone.scrollIntoView({ behavior: 'instant', block: 'start' });
+    }
+    if (t >= outStart) {
+      // pixel dissolve: blocks blink out in random order
+      const p = (t - outStart) / T_OUT;
+      label.classList.add('out');
+      const cols = Math.ceil(w / 6);
+      ctx.globalCompositeOperation = 'destination-out';
+      cells.forEach((r, i) => { if (r < p) ctx.fillRect((i % cols) * 6, Math.floor(i / cols) * 6, 6, 6); });
+      ctx.globalCompositeOperation = 'source-over';
+      if (p >= 1) {
+        fx.remove();
+        document.body.classList.remove('quake');
+        warping = false;
+        rainPuffs();
+        showToast('+30 LIVES. STILL NOT A CHEETO.', 4200);
+        return;
+      }
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+// ---------- Warp zone contents: high scores and a sound test ----------
+function renderScores() {
+  const rows = document.querySelectorAll('[data-score]');
+  rows.forEach((el) => {
+    const n = store.get(`arcade.best.${el.dataset.score}`, 0) || 0;
+    el.textContent = n <= 0 ? 'no run yet'
+      : 'money' in el.dataset ? `$${(n / 100).toFixed(2)}` : `${n}${el.dataset.unit || ''}`;
+    el.classList.toggle('none', n <= 0);
+  });
+  const count = document.querySelector('[data-ach-count]');
+  if (count) count.textContent = `${unlocked.size}/${ACHIEVEMENTS.length}`;
+}
+
+function soundTest() {
+  const list = document.querySelector('.sound-test-list');
+  if (!list) return;
+  const screen = document.querySelector('.sound-test-screen');
+  Object.keys(SOUNDS).forEach((name, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.innerHTML = `<span>${String(i + 1).padStart(2, '0')}</span>${name}`;
+    b.addEventListener('click', () => {
+      play(name, true);
+      screen.textContent = `SOUND ${String(i + 1).padStart(2, '0')}  ${name.toUpperCase()}`;
+    });
+    list.append(b);
+  });
 }
 
 function rainPuffs() {
   const c = document.createElement('canvas');
   c.width = 16;
   c.height = 16;
-  sprite(c.getContext('2d'),
-    ['..oo....', '.oooo.o.', 'oooooooo', '.oyooooo', 'oooooyo.', '.oooooo.', '..oo.oo.', '........'],
-    0, 0, { o: C.orange, y: C.gold }, 2);
+  sprite(c.getContext('2d'), PUFF_ROWS, 0, 0, { o: C.orange, y: C.gold }, 2);
   const url = c.toDataURL();
   for (let i = 0; i < 28; i++) {
     const img = document.createElement('img');
@@ -271,6 +406,9 @@ export function startArcade() {
   });
 
   renderBoard();
+  soundTest();
+  if (unlocked.has('konami')) revealWarpZone(); // stays unlocked once found
+  document.getElementById('game')?.addEventListener('close', renderScores);
   trackTour();
   listenKonami();
 }

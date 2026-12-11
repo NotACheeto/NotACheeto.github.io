@@ -21,7 +21,7 @@ Then open http://localhost:8123.
 | `index.html` | The page: hero, one section per project, about, contact |
 | `css/style.css` | All styles. World themes are registered `@property` colors on `body[data-theme]`, so they animate |
 | `js/main.js` | Game window, hero night sky, best scores |
-| `js/arcade.js` | Sound effects toggle, arcade progress (achievements), the Konami code |
+| `js/arcade.js` | Sound effects toggle, arcade progress (achievements), the Konami code and its warp into the secret Warp zone section |
 | `js/fx.js` | Theme switching, the stretchy hero name, mouse-reactive backgrounds, ticker, drifting cells, monitor tilt, contour lines, stars |
 | `js/attract.js` | Looping pixel scenes shown in each game's frame |
 | `assets/img/` | Screenshots |

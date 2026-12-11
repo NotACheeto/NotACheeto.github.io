@@ -4,7 +4,7 @@ import { rand, clamp, pick } from './games/kit.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const THEME_BG = { night: '#0b0b1a', taskit: '#dcf3ea', bio: '#1d0711', arb: '#040906', about: '#f7e6cf' };
+const THEME_BG = { night: '#0b0b1a', taskit: '#dcf3ea', bio: '#1d0711', arb: '#040906', about: '#f7e6cf', warp: '#140900' };
 
 // Runs draw(t) every frame while el is on screen (never under reduced motion).
 function whileVisible(el, draw) {

@@ -39,6 +39,7 @@
       <a href="#arb">Arb bot</a>
       <a href="#about">About</a>
       <a href="#contact">Contact</a>
+      <a href="#warp" class="nav-warp" hidden>Warp</a>
     </nav>
     <button class="sound-toggle" type="button" aria-pressed="false"><svg class="sound-ico" viewBox="0 0 16 16" aria-hidden="true"><path class="spk" d="M2 6h3l4-3v10l-4-3H2z"/><path class="wave" d="M11 5.5q2 2.5 0 5M13 3.5q3.5 4.5 0 9"/></svg><span class="sound-label">Sound off</span></button>
   </header>
@@ -228,6 +229,38 @@
         <p>&copy; 2026 Benjamin Markway</p>
         <p>Updated December 2026</p>
       </footer>
+    </section>
+
+    <!-- ============ 00 WARP ZONE (secret: unlocked by the Konami code) ============ -->
+    <section class="world warp" id="warp" data-theme="warp" aria-labelledby="warp-title" hidden>
+      <div class="warp-streaks" aria-hidden="true"></div>
+      <div class="world-inner">
+        <header class="project-head">
+          <p class="project-num">00</p>
+          <h2 id="warp-title" class="title" data-stretch-in>Warp zone</h2>
+          <p class="project-meta">World 00 <i>/</i> the secret level <i>/</i> you found it</p>
+        </header>
+        <div class="warp-grid">
+          <div class="warp-card">
+            <h3>High scores</h3>
+            <table class="scores">
+              <tbody>
+                <tr><th scope="row">Declutter Dash</th><td data-score="declutter"></td></tr>
+                <tr><th scope="row">Spot the Arb</th><td data-score="arb" data-money></td></tr>
+                <tr><th scope="row">Send It</th><td data-score="climb" data-unit=" m"></td></tr>
+                <tr><th scope="row">Arcade progress</th><td data-ach-count></td></tr>
+              </tbody>
+            </table>
+            <p class="warp-note">Saved in this browser only.</p>
+          </div>
+          <div class="warp-card">
+            <h3>Sound test</h3>
+            <p class="sound-test-screen" aria-live="polite">SOUND --  PICK ONE</p>
+            <div class="sound-test-list"></div>
+          </div>
+        </div>
+        <a class="next" href="#top" aria-label="Back to top"><span class="next-k">Back to</span> top <span class="next-arrow" aria-hidden="true">&uarr;</span></a>
+      </div>
     </section>
   </main>
 
