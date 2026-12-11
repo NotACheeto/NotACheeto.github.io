@@ -361,6 +361,11 @@ body[data-theme="bio"] .cells-bg { opacity: 0.55; }
 .topo path { fill: none; stroke: var(--line); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
 .topo path.index { stroke: var(--accent); stroke-opacity: 0.45; stroke-width: 1.6; }
 .topo g { animation: drift 40s ease-in-out infinite alternate; }
+.topo-labels { position: absolute; inset: 0; pointer-events: none; animation: drift 40s ease-in-out infinite alternate; }
+.topo-labels span {
+  position: absolute; transform: translate(-50%, -50%); padding: 0 4px;
+  font: 400 10px/1 var(--mono); color: var(--muted); background: var(--bg); opacity: 0.8;
+}
 @keyframes drift { to { transform: translate(-3%, 4%); } }
 .about-grid {
   display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
@@ -571,6 +576,42 @@ kbd { font: 400 11px/1 var(--mono); padding: 3px 5px; border: 1px solid currentC
 @keyframes snack { to { transform: translateY(70px) rotate(var(--spin, 180deg)); opacity: 0; } }
 .ach-list li.secret { color: color-mix(in srgb, var(--muted) 70%, transparent); font-style: italic; }
 
+/* Cipher room */
+.cipher-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); margin-top: clamp(24px, 4vw, 56px); align-items: start; }
+.world .cipher-label { display: block; margin-bottom: 10px; font: 400 13px/1.4 var(--mono); color: var(--muted); }
+.cipher-row { display: flex; gap: 12px; }
+.cipher-row input {
+  flex: 1; min-width: 0; min-height: 50px; padding: 0 14px;
+  border: 2px solid var(--fg); background: #000; color: var(--accent);
+  font: 400 16px/1 "Press Start 2P", monospace; text-transform: uppercase; letter-spacing: 0.06em;
+}
+.cipher-row input:focus { outline: 3px solid var(--accent); outline-offset: 2px; }
+.cipher-row input::placeholder { color: color-mix(in srgb, var(--accent) 35%, transparent); }
+.world .cipher-result { min-height: 1.5em; margin: 14px 0 0; font: 500 14px/1.4 var(--mono); color: var(--fg); }
+.cipher-form.wrong .cipher-row { animation: nope 0.35s steps(4); }
+.cipher-form.right .cipher-row input { animation: yes 0.6s steps(3); }
+@keyframes nope { 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
+@keyframes yes { 50% { background: var(--accent); } }
+.warp-card h3 b { float: right; font: 900 22px/0.6 var(--display); font-stretch: 120%; letter-spacing: 0; color: var(--accent); text-transform: none; }
+.cipher-list { list-style: none; margin: 0; padding: 0; }
+.cipher-list li { display: grid; grid-template-columns: 30px 1fr auto; gap: 12px; align-items: baseline; padding: 11px 0; border-top: 1px solid var(--line); }
+.cipher-list span { font: 500 11px/1 var(--mono); color: var(--accent); }
+.cipher-list em { font-style: normal; font-weight: 500; }
+.cipher-list b { font: 400 12px/1 "Press Start 2P", monospace; color: var(--muted); letter-spacing: 0.08em; }
+.cipher-list li.got b { color: var(--accent); }
+
+/* Blueprint */
+.bp-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); margin-top: clamp(24px, 4vw, 56px); align-items: start; }
+.bp-tree { margin: 0; padding: 16px; background: #000; overflow-x: auto; font: 400 13px/1.75 var(--mono); color: var(--muted); }
+.bp-tree b { color: var(--accent); font-weight: 500; }
+.bp-parts details { border-top: 1px solid var(--line); }
+.bp-parts summary { padding: 8px 0; cursor: pointer; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+.bp-parts summary::-webkit-details-marker { display: none; }
+.bp-parts summary::after { content: "+"; font: 500 16px/1 var(--mono); color: var(--accent); }
+.bp-parts details[open] summary::after { content: "\2212"; }
+.bp-parts summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.world .bp-parts p { margin: 0 0 10px; font-size: 14px; line-height: 1.45; color: var(--muted); }
+
 /* The warp itself */
 .warp-fx { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; }
 .warp-fx canvas { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
@@ -626,7 +667,7 @@ body.quake main { animation: quake 0.45s steps(6) 2; }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 900px) {
-  .hero-foot, .taskit-grid, .bio-grid, .arb-grid, .about-grid, .warp-grid, .dev-grid { grid-template-columns: minmax(0, 1fr); }
+  .hero-foot, .taskit-grid, .bio-grid, .arb-grid, .about-grid, .warp-grid, .dev-grid, .cipher-grid, .bp-grid { grid-template-columns: minmax(0, 1fr); }
   .scroll-cue { display: none; }
   .frame { box-shadow: 8px 8px 0 var(--accent); }
 }
@@ -660,7 +701,7 @@ body.quake main { animation: quake 0.45s steps(6) 2; }
   html { scroll-behavior: auto; }
   body { transition: none; }
   .title, .contact-title { font-stretch: 112%; transition: none; }
-  .ticker-track, .topo g, .vf-scan, .vf-rec::before, .scroll-cue::after, .next-arrow, .warp-streaks, .level-marker, .mark--nac { animation: none; }
+  .ticker-track, .topo g, .topo-labels, .vf-scan, .vf-rec::before, .scroll-cue::after, .next-arrow, .warp-streaks, .level-marker, .mark--nac { animation: none; }
   .warp-label b, .warp-label span { animation: none; opacity: 1; font-stretch: 120%; }
   .project--taskit::before, .project--arb::before { transform: none; }
   .monitor-body { transform: none; }
@@ -689,7 +730,7 @@ body.quake main { animation: quake 0.45s steps(6) 2; }
   .title { font-size: clamp(46px, min(6.8vw, 10.5vh), 128px); }
   .project-meta { margin: 0; font-size: clamp(12px, 1.65vh, 14px); }
   .world-inner > .next { grid-column: 2; grid-row: 1; align-self: end; margin: 0 0 4px; }
-  .taskit-grid, .arb-grid, .about-grid, .warp-grid, .dev-grid { grid-column: 1 / -1; margin-top: clamp(16px, 3.6vh, 44px); align-items: center; }
+  .taskit-grid, .arb-grid, .about-grid, .warp-grid, .dev-grid, .cipher-grid, .bp-grid { grid-column: 1 / -1; margin-top: clamp(16px, 3.6vh, 44px); align-items: center; }
 
   /* games and screenshots size themselves from the height that's left */
   .viewfinder { width: min(100%, calc((100svh - 470px) * 16 / 9 + 32px)); justify-self: end; }

@@ -93,6 +93,7 @@ const ACHIEVEMENTS = [
   ['moon', 'Moonstruck', true],
   ['cheeto', 'Snack mode', true],
   ['logo', 'Not a Cheeto', true],
+  ['codebreaker', 'Codebreaker', true],
 ];
 let unlocked = new Set(store.get('arcade.ach', []));
 
@@ -336,6 +337,72 @@ function levelSelect() {
   });
 }
 
+// ---------- Cipher room: answers are checked by hash, so they never appear in the code ----------
+const PUZZLES = [
+  ['On the map', '6ff88e76afd56f27e91f4ce3a4edfc20f14e1324bb0aaa3de7b7ce1e2b7cc6dd'],
+  ['In the night sky', 'b2d2baeb00ec20a6ae86ed5a8b71bfc2ae850fde33386a627254befaa8622516'],
+  ['In the page source', 'd4119d47b1621b51308283a7704fe5d2e2c466f40bbf49fbc4e3613622ddaed0'],
+  ['In the console', 'aae1512977c15a711736820212d4a3f47e19e95764f6d78ad429e788f92e7bb7'],
+  ['On the ticker tape', 'f4d05d7b167ff6890361f57f4543e22d3074f36fe1c33a857672b7b6a9b408fb'],
+];
+
+async function sha256(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function cipherRoom() {
+  const form = document.querySelector('.cipher-form');
+  if (!form) return;
+  const input = form.querySelector('input');
+  const result = form.querySelector('.cipher-result');
+  const list = document.querySelector('.cipher-list');
+  const count = document.querySelector('.cipher-count');
+  let solved = store.get('arcade.puzzles', {});
+  const render = () => {
+    list.replaceChildren(...PUZZLES.map(([where], i) => {
+      const li = document.createElement('li');
+      const ans = solved[i];
+      li.className = ans ? 'got' : '';
+      li.innerHTML = `<span>${String(i + 1).padStart(2, '0')}</span><em></em><b></b>`;
+      li.querySelector('em').textContent = where;
+      li.querySelector('b').textContent = ans || '?????';
+      return li;
+    }));
+    count.textContent = `${Object.keys(solved).length}/${PUZZLES.length}`;
+  };
+  render();
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const guess = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!guess) return;
+    if (!crypto?.subtle) { result.textContent = 'This browser can\'t check answers here.'; return; }
+    const h = await sha256(`notacheeto:${guess}`);
+    const i = PUZZLES.findIndex(([, hash]) => hash === h);
+    form.classList.remove('wrong', 'right');
+    void form.offsetWidth; // restart the animation
+    if (i < 0) {
+      result.textContent = 'Not an answer. Keep looking.';
+      form.classList.add('wrong');
+      play('bad');
+      return;
+    }
+    if (solved[i]) {
+      result.textContent = `Already cracked: ${PUZZLES[i][0].toLowerCase()}.`;
+      return;
+    }
+    solved[i] = guess;
+    store.set('arcade.puzzles', solved);
+    render();
+    input.value = '';
+    form.classList.add('right');
+    const n = Object.keys(solved).length;
+    result.textContent = `Cracked ${n}/${PUZZLES.length}: ${PUZZLES[i][0].toLowerCase()}.`;
+    play('best', true);
+    if (n === PUZZLES.length) unlock('codebreaker');
+  });
+}
+
 // ---------- Dev room: live knobs and theme swatches ----------
 function devRoom() {
   document.querySelectorAll('[data-tune]').forEach((input) => {
@@ -508,6 +575,7 @@ export function startArcade() {
   renderBoard();
   soundTest();
   levelSelect();
+  cipherRoom();
   devRoom();
   smallSecrets();
   document.getElementById('game')?.addEventListener('close', renderScores);

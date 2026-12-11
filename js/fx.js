@@ -168,7 +168,7 @@ function ticker(track) {
       ['BTC 15M UP/DOWN', null],
       ['KALSHI YES', 'yes'], ['POLY NO', 'no'], ['SUM', 'sum'],
       ['SPREAD', 'spread'], ['MAX/TRADE', '$10.00'], ['KILL SWITCH', '-$5.00'],
-      ['ORDERS', 'IOC'], ['LEG FSM', '7 STATES'], ['ARB', sum < 100 ? 'OPEN' : 'NONE'],
+      ['ORDERS', 'IOC'], ['LEG FSM', '7 STATES'], ['REF', '13-1-18-7-9-14'], ['ARB', sum < 100 ? 'OPEN' : 'NONE'],
     ];
   };
   const fmt = (c) => `$${(c / 100).toFixed(2)}`;
@@ -269,11 +269,25 @@ function topo(svg) {
         + 10 * Math.sin(x * 0.027 - k)]);
     }
     const path = document.createElementNS(NS, 'path');
-    if (k % 5 === 0) path.setAttribute('class', 'index');
+    if (k % 5 === 0 || k === 14) path.setAttribute('class', 'index');
     g.append(path);
     lines.push({ path, pts });
   }
   svg.append(g);
+
+  // Elevation labels sit on one index contour, as on a printed topo map.
+  const yAt = (x, k) => k * 62 + 46 * Math.sin(x * 0.0042 + k * 0.55) + 22 * Math.sin(x * 0.011 + k * 1.7) + 10 * Math.sin(x * 0.027 - k);
+  const LABEL_K = 14;
+  const labelBox = document.createElement('div');
+  labelBox.className = 'topo-labels';
+  labelBox.setAttribute('aria-hidden', 'true');
+  const labels = [200, 1500, 2100, 1200, 400, 500, 1800].map((elev, i) => {
+    const el = document.createElement('span');
+    el.textContent = elev.toLocaleString('en-US');
+    labelBox.append(el);
+    return { el, x: 60 + i * 105 }; // left half, under the text, clear of the game frame
+  });
+  svg.after(labelBox);
 
   let last = '';
   const draw = () => {
@@ -294,6 +308,14 @@ function topo(svg) {
         d += `${d ? 'L' : 'M'}${x} ${y.toFixed(1)}`;
       }
       path.setAttribute('d', d);
+    }
+    for (const lb of labels) {
+      const y0 = yAt(lb.x, LABEL_K);
+      const dx = lb.x - hx;
+      const dy = y0 - hy;
+      const y = y0 + dy * lens * Math.exp(-(dx * dx + dy * dy) / (2 * 190 * 190));
+      lb.el.style.left = `${(lb.x / W) * 100}%`;
+      lb.el.style.top = `${(y / H) * 100}%`;
     }
   };
   draw();
@@ -360,12 +382,29 @@ function stars(canvas) {
       ctx.fillRect(Math.round(x), Math.round(y), s.big ? 2 : 1, s.big ? 2 : 1);
     }
     ctx.globalAlpha = 1;
+    // one star in the top right corner keeps its own rhythm
+    const unit = Math.floor(t / 0.24) % BLINK.length;
+    if (reduced || BLINK[unit]) {
+      ctx.fillStyle = '#f4f4ff';
+      ctx.fillRect(Math.round(w * 0.94 - ptr.x * 10 * tune.parallax), Math.round(h * 0.1 - ptr.y * 10 * tune.parallax), 2, 2);
+    }
   };
   resize();
   addEventListener('resize', resize);
   if (reduced) draw(0);
   else whileVisible(canvas, draw);
 }
+
+// on/off timing for that star, in units of 0.24s
+const BLINK = (() => {
+  const seq = [];
+  for (const letter of ['...', '..-', '--', '--', '..', '-']) {
+    for (const s of letter) seq.push(...Array(s === '.' ? 1 : 3).fill(1), 0);
+    seq.push(0, 0);
+  }
+  seq.push(0, 0, 0, 0);
+  return seq;
+})();
 
 export function startFx() {
   trackPointer();

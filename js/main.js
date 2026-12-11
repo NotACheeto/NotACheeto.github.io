@@ -292,3 +292,4 @@ startFx();
 startAttract(document.querySelectorAll('canvas.attract'), reduced);
 
 startArcade();
+console.log('%cXSZOP  a↔z', 'color:#8a6a4a;font:11px monospace');

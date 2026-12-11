@@ -38,4 +38,4 @@ Then open http://localhost:8123.
 
 ## Secrets
 
-The Konami code (arrows or WASD, then B A; on a phone, swipe then tap twice) warps into the hidden Warp zone and Dev room for that visit only. Clicking the moon five times, typing "cheeto" and clicking the BM logo seven times are hidden achievements. Add `?keys` to the URL to see which keys the page receives.
+The Konami code (arrows or WASD, then B A; on a phone, swipe then tap twice) warps into the hidden Warp zone and Dev room for that visit only. Clicking the moon five times, typing "cheeto" and clicking the BM logo seven times are hidden achievements. The Warp zone also holds a Cipher room, which checks answers to puzzles hidden around the regular site (by salted hash, so the answers aren't in the code), and a Blueprint page about how the site is built. Add `?keys` to the URL to see which keys the page receives.

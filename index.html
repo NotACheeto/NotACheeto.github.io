@@ -139,6 +139,7 @@
     </section>
 
     <!-- ============ 03 ARBITRAGE BOT ============ -->
+    <!-- 55 52 51 54 52 / 13 -->
     <section class="world project project--arb" id="arb" data-theme="arb" aria-labelledby="arb-title">
       <div class="ticker" aria-hidden="true"><div class="ticker-track"></div></div>
       <div class="world-inner">
@@ -270,15 +271,45 @@
             <p class="warp-note">Saved in this browser only.</p>
           </div>
         </div>
+        <a class="next" href="#cipher" aria-label="Next section: Cipher room"><span class="next-k">Next</span> Cipher room <span class="next-arrow" aria-hidden="true">&darr;</span></a>
+      </div>
+    </section>
+
+    <!-- ============ 00-1 CIPHER ROOM (secret) ============ -->
+    <section class="world warp" id="cipher" data-theme="warp" aria-labelledby="cipher-title" hidden>
+      <div class="world-inner">
+        <header class="project-head">
+          <p class="project-num">00-1</p>
+          <h2 id="cipher-title" class="title" data-stretch-in>Cipher room</h2>
+          <p class="project-meta">Five puzzles hide on the regular site <i>/</i> you only see them if you look</p>
+        </header>
+        <div class="cipher-grid">
+          <div class="warp-card">
+            <h3>Check an answer</h3>
+            <form class="cipher-form" autocomplete="off">
+              <label for="cipher-input" class="cipher-label">One word. Case and spaces don't matter.</label>
+              <div class="cipher-row">
+                <input id="cipher-input" name="answer" type="text" spellcheck="false" maxlength="40" placeholder="ANSWER">
+                <button class="btn" type="submit">Check</button>
+              </div>
+              <p class="cipher-result" aria-live="polite"></p>
+            </form>
+            <p class="warp-note">Answers are checked against hashes, so they aren't sitting in the page's code.</p>
+          </div>
+          <div class="warp-card">
+            <h3>Cracked <b class="cipher-count">0/5</b></h3>
+            <ol class="cipher-list"></ol>
+          </div>
+        </div>
         <a class="next" href="#devroom" aria-label="Next section: Dev room"><span class="next-k">Next</span> Dev room <span class="next-arrow" aria-hidden="true">&darr;</span></a>
       </div>
     </section>
 
-    <!-- ============ 00-1 DEV ROOM (secret, with the Warp zone) ============ -->
+    <!-- ============ 00-2 DEV ROOM (secret, with the Warp zone) ============ -->
     <section class="world warp devroom" id="devroom" data-theme="warp" aria-labelledby="dev-title" hidden>
       <div class="world-inner">
         <header class="project-head">
-          <p class="project-num">00-1</p>
+          <p class="project-num">00-2</p>
           <h2 id="dev-title" class="title" data-stretch-in>Dev room</h2>
           <p class="project-meta">How this site works <i>/</i> touch the knobs</p>
         </header>
@@ -314,6 +345,40 @@
             <h3>Sound test</h3>
             <p class="sound-test-screen" aria-live="polite">SOUND --  PICK ONE</p>
             <div class="sound-test-list"></div>
+          </div>
+        </div>
+        <a class="next" href="#blueprint" aria-label="Next section: Blueprint"><span class="next-k">Next</span> Blueprint <span class="next-arrow" aria-hidden="true">&darr;</span></a>
+      </div>
+    </section>
+    <!-- ============ 00-3 BLUEPRINT (secret) ============ -->
+    <section class="world warp" id="blueprint" data-theme="warp" aria-labelledby="bp-title" hidden>
+      <div class="world-inner">
+        <header class="project-head">
+          <p class="project-num">00-3</p>
+          <h2 id="bp-title" class="title" data-stretch-in>Blueprint</h2>
+          <p class="project-meta">How this site was made <i>/</i> and how the parts fit</p>
+        </header>
+        <div class="bp-grid">
+          <div class="warp-card">
+            <h3>The files</h3>
+<pre class="bp-tree"><b>index.html</b>          every world, secret ones too
+├─ <b>css/style.css</b>   themes, layout, one-screen rules
+└─ <b>js/main.js</b>      game window, night sky
+   ├─ <b>fx.js</b>        themes on scroll, name, backgrounds
+   ├─ <b>attract.js</b>   the looping game previews
+   ├─ <b>arcade.js</b>    sound, achievements, secrets
+   └─ <b>games/*.js</b>   loaded only when you press Play</pre>
+            <p class="warp-note">Plain HTML, CSS and JavaScript. No framework, no build step: what you download is what was written.</p>
+          </div>
+          <div class="warp-card bp-parts">
+            <h3>How the parts fit</h3>
+            <details name="bp" open><summary>Worlds and themes</summary><p>Every section carries a theme name. When one crosses the middle of the screen, the page takes its theme. The colors are registered CSS properties, so the browser can fade between them in 0.9 seconds instead of snapping.</p></details>
+            <details name="bp"><summary>The stretchy type</summary><p>Titles use Anybody, a variable font with a width axis. The hero name is split into letters, and each frame every letter measures how far it is from your cursor and widens to match.</p></details>
+            <details name="bp"><summary>Backgrounds that follow you</summary><p>One shared, eased pointer feeds every background: cells and stars shift by depth, cells dodge the cursor, and the contour lines are recalculated around it like a lens. Each one only animates while it's on screen.</p></details>
+            <details name="bp"><summary>Games and previews</summary><p>Each game is a 320&times;180 canvas with a fixed 60-updates-a-second loop, opened in a dialog and torn down when it closes. The previews are 160&times;90 scenes drawn from code. Best scores live in your browser's storage.</p></details>
+            <details name="bp"><summary>Sound with no sound files</summary><p>Every effect is built on the spot from oscillators with the Web Audio API: a list of notes, lengths and pitch slides per sound.</p></details>
+            <details name="bp"><summary>The secrets</summary><p>The Konami listener accepts arrows, WASD or swipes. The warp is a pixel canvas: streaks, then a block-by-block dissolve. Nothing about the Warp zone is saved, so the code is needed every visit.</p></details>
+            <details name="bp"><summary>Hosting and tools</summary><p>GitHub Pages serves it straight from the repository. BioTycoon is a separate React app that GitHub Actions builds and publishes. The link preview image is a screenshot taken by headless Chrome. The site was designed and coded with Claude Code, directed by Benjamin.</p></details>
           </div>
         </div>
         <a class="next" href="#top" aria-label="Back to top"><span class="next-k">Back to</span> top <span class="next-arrow" aria-hidden="true">&uarr;</span></a>
