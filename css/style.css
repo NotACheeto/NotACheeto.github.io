@@ -487,10 +487,10 @@ kbd { font: 400 11px/1 var(--mono); padding: 3px 5px; border: 1px solid currentC
 .scores th { font-weight: 500; }
 .scores td { text-align: right; font: 900 22px/1 var(--display); font-stretch: 115%; color: var(--accent); }
 .scores td.none { font: 400 13px/1 var(--mono); color: var(--muted); }
-.warp-note { margin: 12px 0 0; font: 400 12px/1.4 var(--mono); color: var(--muted); }
+.world .warp-note { margin: 12px 0 0; font: 400 12px/1.5 var(--mono); color: var(--muted); }
 .sound-test-screen {
   margin: 0 0 14px; padding: 12px 14px; background: #000; color: var(--accent);
-  font: 400 12px/1.2 "Press Start 2P", monospace; letter-spacing: 0.04em; white-space: pre;
+  font: 400 10px/1.2 "Press Start 2P", monospace; letter-spacing: 0.02em; white-space: pre; overflow: hidden;
 }
 .sound-test-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
 .sound-test-list button {
@@ -503,6 +503,69 @@ kbd { font: 400 11px/1 var(--mono); padding: 3px 5px; border: 1px solid currentC
 .sound-test-list button:hover { background: var(--fg); color: var(--bg); }
 .sound-test-list button:active { transform: translate(2px, 2px); }
 .sound-test-list button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Level select map */
+.warp-grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr); }
+.level-map { position: relative; aspect-ratio: 5 / 3; margin: 4px 0 0; background:
+  radial-gradient(color-mix(in srgb, var(--accent) 22%, transparent) 1.2px, transparent 1.4px) 0 0 / 16px 16px; }
+.level-path { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.level-path polyline { fill: none; stroke: var(--accent); stroke-width: 3; stroke-dasharray: 2 4; vector-effect: non-scaling-stroke; }
+.level-node {
+  position: absolute; transform: translate(-50%, -50%); z-index: 1;
+  display: grid; justify-items: center; gap: 3px; padding: 8px 10px; min-width: 64px;
+  border: 2px solid var(--fg); background: var(--bg); color: var(--fg); cursor: pointer; text-decoration: none;
+  font: 600 12px/1.15 var(--sans); text-align: center;
+  box-shadow: 4px 4px 0 var(--accent);
+  transition: transform 0.12s var(--ease), box-shadow 0.12s var(--ease), background-color 0.15s;
+}
+.level-node b { font: 400 10px/1 "Press Start 2P", monospace; color: var(--accent); }
+.level-node:hover, .level-node:focus-visible { transform: translate(calc(-50% - 2px), calc(-50% - 2px)); box-shadow: 6px 6px 0 var(--accent); outline: none; }
+.level-node:active { transform: translate(calc(-50% + 3px), calc(-50% + 3px)); box-shadow: 1px 1px 0 var(--accent); }
+.level-node--bonus { background: var(--accent); color: var(--on-accent); border-color: var(--accent); box-shadow: 4px 4px 0 var(--fg); }
+.level-node--bonus b { color: var(--on-accent); }
+.level-node--ext::after { content: "\2197"; font: 400 11px/1 var(--mono); }
+.level-marker {
+  position: absolute; width: 22px; height: 22px; z-index: 2; pointer-events: none;
+  transform: translate(-50%, calc(-50% - 40px));
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23ff8a1f' d='M2 0h2v1H2zM1 1h4v1H1zM6 1h1v1H6zM0 2h8v1H0zM0 3h1v1H0zM2 3h6v1H2zM0 4h5v1H0zM6 4h1v1H6zM1 5h6v1H1zM2 6h2v1H2zM5 6h2v1H5z'/%3E%3Cpath fill='%23ffd34d' d='M1 3h1v1H1zM5 4h1v1H5z'/%3E%3C/svg%3E") center / contain no-repeat;
+  image-rendering: pixelated;
+  transition: left 0.35s var(--ease), top 0.35s var(--ease);
+  animation: hop 0.6s var(--ease) infinite alternate;
+}
+@keyframes hop { to { margin-top: -6px; } }
+
+/* Dev room */
+.dev-grid {
+  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(18px, 2.6vw, 36px); margin-top: clamp(24px, 4vw, 56px); align-items: start;
+}
+.dev-scenes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dev-scenes figure { margin: 0; }
+.dev-scenes canvas { width: 100%; height: auto; aspect-ratio: 16 / 9; image-rendering: pixelated; border: 2px solid var(--fg); background: #0b0b1a; display: block; }
+.dev-scenes figcaption { margin-top: 4px; font: 400 11px/1 var(--mono); color: var(--muted); }
+.knob { display: grid; grid-template-columns: 1fr 120px 40px; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.knob input { width: 100%; accent-color: var(--accent); }
+.knob output { font: 500 12px/1 var(--mono); color: var(--accent); text-align: right; }
+.dev-sub { margin-top: 18px !important; }
+.swatches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.swatches button {
+  min-height: 38px; border: 2px solid var(--fg); cursor: pointer;
+  background: linear-gradient(90deg, var(--a) 0 30%, var(--b) 30%); color: transparent;
+  font: 600 12px/1 var(--sans); position: relative;
+}
+.swatches button::after { content: attr(data-preview-theme); position: absolute; left: 36%; top: 50%; transform: translateY(-50%); color: var(--a); text-transform: capitalize; }
+.swatches button:hover { outline: 3px solid var(--accent); outline-offset: 1px; }
+
+/* Small secrets */
+.hero.over-moon { cursor: pointer; }
+.mark--nac { font-stretch: 60% !important; color: var(--accent); letter-spacing: 0; white-space: nowrap; animation: nac 0.5s steps(4) infinite alternate; }
+@keyframes nac { to { font-stretch: 150%; } }
+.snack {
+  position: fixed; z-index: 85; width: 16px; height: 16px; pointer-events: none; image-rendering: pixelated;
+  animation: snack 0.9s ease-in forwards;
+}
+@keyframes snack { to { transform: translateY(70px) rotate(var(--spin, 180deg)); opacity: 0; } }
+.ach-list li.secret { color: color-mix(in srgb, var(--muted) 70%, transparent); font-style: italic; }
 
 /* The warp itself */
 .warp-fx { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; }
@@ -559,7 +622,7 @@ body.quake main { animation: quake 0.45s steps(6) 2; }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 900px) {
-  .hero-foot, .taskit-grid, .bio-grid, .arb-grid, .about-grid, .warp-grid { grid-template-columns: minmax(0, 1fr); }
+  .hero-foot, .taskit-grid, .bio-grid, .arb-grid, .about-grid, .warp-grid, .dev-grid { grid-template-columns: minmax(0, 1fr); }
   .scroll-cue { display: none; }
   .frame { box-shadow: 8px 8px 0 var(--accent); }
 }
@@ -570,6 +633,8 @@ body.quake main { animation: quake 0.45s steps(6) 2; }
   .hud nav { gap: 10px; }
   .hud nav a { font-size: 11px; }
   .hud .sound-toggle { display: none; }
+  .level-map { aspect-ratio: 4 / 5; }
+  .level-node { min-width: 0; padding: 6px 7px; font-size: 11px; }
   .game-bar { padding: 10px 10px 10px 14px; gap: 8px; }
   .game-title { font-size: 19px; font-stretch: 100%; }
   .game-tools { gap: 6px; }
@@ -590,7 +655,7 @@ body.quake main { animation: quake 0.45s steps(6) 2; }
   html { scroll-behavior: auto; }
   body { transition: none; }
   .title, .contact-title { font-stretch: 112%; transition: none; }
-  .ticker-track, .topo g, .vf-scan, .vf-rec::before, .scroll-cue::after, .next-arrow, .warp-streaks { animation: none; }
+  .ticker-track, .topo g, .vf-scan, .vf-rec::before, .scroll-cue::after, .next-arrow, .warp-streaks, .level-marker, .mark--nac { animation: none; }
   .warp-label b, .warp-label span { animation: none; opacity: 1; font-stretch: 120%; }
   .project--taskit::before, .project--arb::before { transform: none; }
   .monitor-body { transform: none; }
@@ -610,6 +675,7 @@ body.quake main { animation: quake 0.45s steps(6) 2; }
     padding: calc(var(--hud-h) + 2.5vh) var(--gutter) 3.5vh;
   }
   .world p { font-size: clamp(14.5px, 2.05vh, 17px); line-height: 1.5; margin: 0 0 1.5vh; }
+  .world .sound-test-screen { font-size: 10px; margin-bottom: 14px; }
   .lead, .bio-grid .lead { font-size: clamp(17px, 2.5vh, 22px); line-height: 1.38; }
 
   /* header row: number + title + meta on the left, Next on the right */
@@ -618,7 +684,7 @@ body.quake main { animation: quake 0.45s steps(6) 2; }
   .title { font-size: clamp(46px, min(6.8vw, 10.5vh), 128px); }
   .project-meta { margin: 0; font-size: clamp(12px, 1.65vh, 14px); }
   .world-inner > .next { grid-column: 2; grid-row: 1; align-self: end; margin: 0 0 4px; }
-  .taskit-grid, .arb-grid, .about-grid, .warp-grid { grid-column: 1 / -1; margin-top: clamp(16px, 3.6vh, 44px); align-items: center; }
+  .taskit-grid, .arb-grid, .about-grid, .warp-grid, .dev-grid { grid-column: 1 / -1; margin-top: clamp(16px, 3.6vh, 44px); align-items: center; }
 
   /* games and screenshots size themselves from the height that's left */
   .viewfinder { width: min(100%, calc((100svh - 470px) * 16 / 9 + 32px)); justify-self: end; }

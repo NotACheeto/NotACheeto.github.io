@@ -231,16 +231,31 @@
       </footer>
     </section>
 
-    <!-- ============ 00 WARP ZONE (secret: unlocked by the Konami code) ============ -->
+    <!-- ============ 00 WARP ZONE (secret: shown only after the Konami code, for that visit) ============ -->
     <section class="world warp" id="warp" data-theme="warp" aria-labelledby="warp-title" hidden>
       <div class="warp-streaks" aria-hidden="true"></div>
       <div class="world-inner">
         <header class="project-head">
           <p class="project-num">00</p>
           <h2 id="warp-title" class="title" data-stretch-in>Warp zone</h2>
-          <p class="project-meta">World 00 <i>/</i> the secret level <i>/</i> you found it</p>
+          <p class="project-meta">World 00 <i>/</i> the secret level <i>/</i> gone again when you reload</p>
         </header>
         <div class="warp-grid">
+          <div class="warp-card level-card">
+            <h3>Level select</h3>
+            <div class="level-map">
+              <svg class="level-path" viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true">
+                <polyline points="12,46 34,22 56,42 78,18 90,46" />
+              </svg>
+              <span class="level-marker" style="left:12%;top:76%" aria-hidden="true"></span>
+              <button class="level-node" style="left:12%;top:76%" data-game="declutter" data-title="Declutter Dash"><b>1-1</b>Declutter Dash</button>
+              <button class="level-node" style="left:34%;top:36%" data-game="arb" data-title="Spot the Arb"><b>1-2</b>Spot the Arb</button>
+              <button class="level-node" style="left:56%;top:70%" data-game="climb" data-title="Send It"><b>1-3</b>Send It</button>
+              <a class="level-node level-node--ext" style="left:78%;top:30%" href="https://notacheeto.github.io/biotycoon/"><b>1-4</b>BioTycoon</a>
+              <button class="level-node level-node--bonus" style="left:90%;top:76%" data-game="catch" data-title="Cheeto Catcher"><b>W-0</b>Cheeto Catcher</button>
+            </div>
+            <p class="warp-note">W-0 is a bonus game that only lives here.</p>
+          </div>
           <div class="warp-card">
             <h3>High scores</h3>
             <table class="scores">
@@ -248,10 +263,52 @@
                 <tr><th scope="row">Declutter Dash</th><td data-score="declutter"></td></tr>
                 <tr><th scope="row">Spot the Arb</th><td data-score="arb" data-money></td></tr>
                 <tr><th scope="row">Send It</th><td data-score="climb" data-unit=" m"></td></tr>
+                <tr><th scope="row">Cheeto Catcher</th><td data-score="catch"></td></tr>
                 <tr><th scope="row">Arcade progress</th><td data-ach-count></td></tr>
               </tbody>
             </table>
             <p class="warp-note">Saved in this browser only.</p>
+          </div>
+        </div>
+        <a class="next" href="#devroom" aria-label="Next section: Dev room"><span class="next-k">Next</span> Dev room <span class="next-arrow" aria-hidden="true">&darr;</span></a>
+      </div>
+    </section>
+
+    <!-- ============ 00-1 DEV ROOM (secret, with the Warp zone) ============ -->
+    <section class="world warp devroom" id="devroom" data-theme="warp" aria-labelledby="dev-title" hidden>
+      <div class="world-inner">
+        <header class="project-head">
+          <p class="project-num">00-1</p>
+          <h2 id="dev-title" class="title" data-stretch-in>Dev room</h2>
+          <p class="project-meta">How this site works <i>/</i> touch the knobs</p>
+        </header>
+        <div class="dev-grid">
+          <div class="warp-card">
+            <h3>Attract scenes</h3>
+            <div class="dev-scenes">
+              <figure><canvas class="attract" data-attract="taskit" width="160" height="90" aria-hidden="true"></canvas><figcaption>taskit</figcaption></figure>
+              <figure><canvas class="attract" data-attract="bio" width="160" height="90" aria-hidden="true"></canvas><figcaption>bio</figcaption></figure>
+              <figure><canvas class="attract" data-attract="arb" width="160" height="90" aria-hidden="true"></canvas><figcaption>arb</figcaption></figure>
+              <figure><canvas class="attract" data-attract="climb" width="160" height="90" aria-hidden="true"></canvas><figcaption>climb</figcaption></figure>
+            </div>
+            <p class="warp-note">160&times;90 canvases, drawn from code every frame, paused when off screen.</p>
+          </div>
+          <div class="warp-card">
+            <h3>Background knobs</h3>
+            <label class="knob">Mouse parallax <input type="range" min="0" max="3" step="0.1" value="1" data-tune="parallax"><output></output></label>
+            <label class="knob">Cell shyness <input type="range" min="0" max="4" step="0.1" value="1" data-tune="shy"><output></output></label>
+            <label class="knob">Contour lens <input type="range" min="0" max="3" step="0.1" value="1" data-tune="lens"><output></output></label>
+            <label class="knob">Name stretch <input type="range" min="0" max="3" step="0.1" value="1" data-tune="stretch"><output></output></label>
+            <h3 class="dev-sub">World themes</h3>
+            <div class="swatches">
+              <button data-preview-theme="night" style="--a:#ffd34d;--b:#0b0b1a">Night</button>
+              <button data-preview-theme="taskit" style="--a:#087a54;--b:#dcf3ea">Taskit</button>
+              <button data-preview-theme="bio" style="--a:#ff4d6d;--b:#1d0711">Bio</button>
+              <button data-preview-theme="arb" style="--a:#33ff8c;--b:#040906">Arb</button>
+              <button data-preview-theme="about" style="--a:#b83c0a;--b:#f7e6cf">About</button>
+              <button data-preview-theme="warp" style="--a:#ff8a1f;--b:#140900">Warp</button>
+            </div>
+            <p class="warp-note">Click one to cross-fade the page. Scroll and it switches back.</p>
           </div>
           <div class="warp-card">
             <h3>Sound test</h3>

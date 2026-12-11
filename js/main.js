@@ -1,4 +1,4 @@
-import { C, rand, pick, clamp } from './games/kit.js';
+import { C, rand, pick, clamp, sprite } from './games/kit.js';
 import { startAttract } from './attract.js';
 import { startFx } from './fx.js';
 import { startArcade, play, unlock } from './arcade.js';
@@ -10,6 +10,7 @@ const GAMES = {
   declutter: () => import('./games/declutter.js'),
   arb: () => import('./games/arb.js'),
   climb: () => import('./games/climb.js'),
+  catch: () => import('./games/catch.js'),
 };
 const fontReady = document.fonts ? document.fonts.load('8px "Press Start 2P"').catch(() => {}) : Promise.resolve();
 
@@ -130,6 +131,28 @@ function heroSky(canvas) {
   let px = 0;
   let tx = 0;
   let visible = true;
+  let moonAt = { x: -999, y: -999 };
+  let moonClicks = 0;
+  let moonHit = 0;
+  let moonPuff = false;
+  const MOON_PUFF = ['..oo....', '.oooo.o.', 'oooooooo', '.oyooooo', 'oooooyo.', '.oooooo.', '..oo.oo.', '........'];
+  const hero = canvas.closest('.hero');
+  const nearMoon = (e) => {
+    const r = canvas.getBoundingClientRect();
+    return Math.hypot(e.clientX - r.left - moonAt.x, e.clientY - r.top - moonAt.y) < 34;
+  };
+  hero.addEventListener('pointermove', (e) => { hero.classList.toggle('over-moon', !moonPuff && nearMoon(e)); });
+  hero.addEventListener('click', (e) => {
+    if (moonPuff || !nearMoon(e) || e.target.closest('a, button')) return;
+    moonClicks++;
+    moonHit = 0.25;
+    if (moonClicks >= 5) {
+      moonPuff = true;
+      hero.classList.remove('over-moon');
+      window.dispatchEvent(new CustomEvent('arcade:secret', { detail: 'moon' }));
+    }
+    if (reduced) draw(0);
+  });
 
   function ridge(base, amp, depth, color, snow) {
     const pts = [];
@@ -180,17 +203,23 @@ function heroSky(canvas) {
     }
     ctx.globalAlpha = 1;
 
-    // moon
+    // moon (click it five times and it turns out to be a Cheeto puff)
     const mx = Math.round(w * 0.8 - px * 2);
     const my = Math.round(h * 0.2);
-    for (let dy = -6; dy <= 6; dy++) {
-      const half = Math.round(Math.sqrt(36 - dy * dy));
-      ctx.fillStyle = '#e8e8ff';
-      ctx.fillRect(mx - half, my + dy, half * 2, 1);
+    moonAt = { x: mx * SCALE, y: my * SCALE };
+    if (moonPuff) {
+      sprite(ctx, MOON_PUFF, mx - 8, my - 8, { o: C.orange, y: C.gold }, 2);
+    } else {
+      const wob = moonHit > 0 ? Math.round(Math.sin(t * 60) * 1) : 0;
+      for (let dy = -6; dy <= 6; dy++) {
+        const half = Math.round(Math.sqrt(36 - dy * dy));
+        ctx.fillStyle = '#e8e8ff';
+        ctx.fillRect(mx - half + wob, my + dy, half * 2, 1);
+      }
+      ctx.fillStyle = '#c4c4e8';
+      ctx.fillRect(mx - 2 + wob, my - 2, 2, 2);
+      ctx.fillRect(mx + 2 + wob, my + 2, 3, 2);
     }
-    ctx.fillStyle = '#c4c4e8';
-    ctx.fillRect(mx - 2, my - 2, 2, 2);
-    ctx.fillRect(mx + 2, my + 2, 3, 2);
 
     // shooting star
     if (shoot) {
@@ -246,6 +275,7 @@ function heroSky(canvas) {
     last = now;
     const t = (now - t0) / 1000;
     px += (tx - px) * Math.min(1, dt * 3);
+    moonHit = Math.max(0, moonHit - dt);
     if (shoot) {
       shoot.x += dt * 90;
       shoot.y += dt * 45;

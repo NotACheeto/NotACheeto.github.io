@@ -28,9 +28,14 @@ Then open http://localhost:8123.
 | `assets/og-card.png` | Link preview image (1200x630) |
 | `js/games/kit.js` | Shared helpers and palette for the minigames |
 | `js/games/*.js` | The minigames. Each exports `{ id, title, controls, start(canvas) }`, and `start` returns a `stop` function |
+| `js/games/catch.js` | Cheeto Catcher, the bonus game that only appears in the secret Warp zone |
 
 ## Adding a game
 
 1. Add `js/games/<id>.js` following the contract above. It draws on a 320x180 canvas.
 2. Register it in `GAMES` in `js/main.js`.
 3. Add a button with `data-game="<id>"` and `data-title="..."` in `index.html`.
+
+## Secrets
+
+The Konami code (arrows or WASD, then B A; on a phone, swipe then tap twice) warps into the hidden Warp zone and Dev room for that visit only. Clicking the moon five times, typing "cheeto" and clicking the BM logo seven times are hidden achievements. Add `?keys` to the URL to see which keys the page receives.

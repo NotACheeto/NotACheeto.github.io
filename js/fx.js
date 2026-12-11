@@ -4,6 +4,9 @@ import { rand, clamp, pick } from './games/kit.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// Live tuning knobs for the background effects (the Warp zone's dev room has sliders for these).
+export const tune = { parallax: 1, shy: 1, lens: 1, stretch: 1 };
+
 const THEME_BG = { night: '#0b0b1a', taskit: '#dcf3ea', bio: '#1d0711', arb: '#040906', about: '#f7e6cf', warp: '#140900' };
 
 // Runs draw(t) every frame while el is on screen (never under reduced motion).
@@ -33,8 +36,8 @@ function trackPointer() {
     ptr.x += (ptr.tx - ptr.x) * 0.08;
     ptr.y += (ptr.ty - ptr.y) * 0.08;
     ptr.on += (ptr.ton - ptr.on) * 0.08;
-    root.style.setProperty('--mx', ptr.x.toFixed(4));
-    root.style.setProperty('--my', ptr.y.toFixed(4));
+    root.style.setProperty('--mx', (ptr.x * tune.parallax).toFixed(4));
+    root.style.setProperty('--my', (ptr.y * tune.parallax).toFixed(4));
     const settled = Math.abs(ptr.tx - ptr.x) + Math.abs(ptr.ty - ptr.y) + Math.abs(ptr.ton - ptr.on) < 0.001;
     raf = settled ? 0 : requestAnimationFrame(step);
   };
@@ -146,7 +149,7 @@ function stretchName(h1) {
         const d = Math.hypot(mouse.x - (r.left + r.width / 2), mouse.y - (r.top + r.height / 2));
         f = Math.max(0, 1 - d / 260);
       }
-      c.tw = REST_W + 40 * f * f;
+      c.tw = Math.min(150, REST_W + 40 * f * f * tune.stretch);
       c.twg = REST_WG + 100 * f;
       c.w += (c.tw - c.w) * 0.16;
       c.wg += (c.twg - c.wg) * 0.16;
@@ -222,8 +225,8 @@ function cells(canvas) {
     const my = (ptr.cy - r.top) / S;
     for (const c of list) {
       // bigger cells sit "closer", so they slide further with the mouse
-      const px = -ptr.x * c.r * 3;
-      const py = -ptr.y * c.r * 3;
+      const px = -ptr.x * c.r * 3 * tune.parallax;
+      const py = -ptr.y * c.r * 3 * tune.parallax;
       let x = ((c.x + c.vx * t + Math.sin(t * 0.6 + c.ph) * 3 + px) % (w + 20) + w + 20) % (w + 20) - 10;
       let y = ((c.y + c.vy * t + py) % (h + 20) + h + 20) % (h + 20) - 10;
       // and they shy away from the cursor
@@ -231,7 +234,7 @@ function cells(canvas) {
       const dy = y - my;
       const d = Math.hypot(dx, dy);
       if (d < 34 && d > 0.01) {
-        const push = (1 - d / 34) ** 2 * 14 * ptr.on;
+        const push = (1 - d / 34) ** 2 * 14 * ptr.on * tune.shy;
         x += (dx / d) * push;
         y += (dy / d) * push;
       }
@@ -277,7 +280,7 @@ function topo(svg) {
     const r = svg.getBoundingClientRect();
     const hx = ((ptr.cx - r.left) / r.width) * W;
     const hy = ((ptr.cy - r.top) / r.height) * H;
-    const lens = 0.9 * ptr.on;
+    const lens = 0.9 * ptr.on * tune.lens;
     const key = `${hx | 0},${hy | 0},${lens.toFixed(3)}`;
     if (key === last) return;
     last = key;
@@ -349,7 +352,7 @@ function stars(canvas) {
       const tw = Math.sin(t * s.sp + s.ph);
       if (tw < -0.5) continue;
       // brighter stars are nearer, so they drift further against the mouse
-      const depth = s.big ? 14 : 3 + s.sp * 2;
+      const depth = (s.big ? 14 : 3 + s.sp * 2) * tune.parallax;
       const x = ((s.x - ptr.x * depth) % w + w) % w;
       const y = ((s.y - ptr.y * depth) % h + h) % h;
       ctx.globalAlpha = tw > 0.4 ? 1 : 0.5;

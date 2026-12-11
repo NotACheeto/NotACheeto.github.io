@@ -1,5 +1,6 @@
 // Arcade layer: optional chiptune sound effects, local achievements and the Konami code.
 import { C, sprite, rand, pick } from './games/kit.js';
+import { tune } from './fx.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const store = {
@@ -88,6 +89,10 @@ const ACHIEVEMENTS = [
   ['bio', 'Launch BioTycoon'],
   ['tour', 'Visit every section'],
   ['konami', 'Konami'],
+  // hidden until found
+  ['moon', 'Moonstruck', true],
+  ['cheeto', 'Snack mode', true],
+  ['logo', 'Not a Cheeto', true],
 ];
 let unlocked = new Set(store.get('arcade.ach', []));
 
@@ -111,8 +116,9 @@ function renderBoard() {
   const list = board.querySelector('.ach-list');
   list.replaceChildren(...ACHIEVEMENTS.map(([id, label]) => {
     const li = document.createElement('li');
-    li.className = unlocked.has(id) ? 'got' : '';
-    li.textContent = label;
+    const [, , hidden] = ACHIEVEMENTS.find(([k]) => k === id);
+    li.className = unlocked.has(id) ? 'got' : hidden ? 'secret' : '';
+    li.textContent = hidden && !unlocked.has(id) ? 'Secret' : label;
     const box = document.createElement('span');
     box.className = 'ach-box';
     box.setAttribute('aria-hidden', 'true');
@@ -164,10 +170,11 @@ function celebrate() {
 // ---------- The warp: shake, hyperspace, dissolve into the secret level ----------
 const PUFF_ROWS = ['..oo....', '.oooo.o.', 'oooooooo', '.oyooooo', 'oooooyo.', '.oooooo.', '..oo.oo.', '........'];
 
+// Revealed for this page view only: a reload locks it again, so the code is needed every time.
 function revealWarpZone() {
   const zone = document.getElementById('warp');
   if (!zone) return null;
-  zone.hidden = false;
+  document.querySelectorAll('.warp').forEach((z) => { z.hidden = false; });
   document.querySelectorAll('.nav-warp').forEach((a) => { a.hidden = false; });
   renderScores();
   return zone;
@@ -318,6 +325,107 @@ function rainPuffs() {
   }
 }
 
+// ---------- Level select: a marker hops to whichever stage you point at ----------
+function levelSelect() {
+  const map = document.querySelector('.level-map');
+  if (!map) return;
+  const marker = map.querySelector('.level-marker');
+  const move = (node) => {
+    marker.style.left = node.style.left;
+    marker.style.top = node.style.top;
+  };
+  map.querySelectorAll('.level-node').forEach((node) => {
+    node.addEventListener('pointerenter', () => move(node));
+    node.addEventListener('focus', () => move(node));
+  });
+}
+
+// ---------- Dev room: live knobs and theme swatches ----------
+function devRoom() {
+  document.querySelectorAll('[data-tune]').forEach((input) => {
+    const out = input.parentElement.querySelector('output');
+    const set = () => {
+      tune[input.dataset.tune] = Number(input.value);
+      if (out) out.textContent = `${Number(input.value).toFixed(1)}x`;
+    };
+    input.addEventListener('input', set);
+    set();
+  });
+  document.querySelectorAll('[data-preview-theme]').forEach((b) => {
+    b.addEventListener('click', () => {
+      document.body.dataset.theme = b.dataset.previewTheme; // scrolling switches it back
+      play('click');
+    });
+  });
+}
+
+// ---------- Small secrets: each one is a hidden achievement ----------
+function smallSecrets() {
+  addEventListener('arcade:secret', (e) => {
+    const id = e.detail;
+    if (unlocked.has(id)) return;
+    unlock(id);
+  });
+
+  // Type "cheeto" anywhere: snack mode, a trail of puffs follows the cursor for this visit.
+  let typed = '';
+  addEventListener('keydown', (e) => {
+    if (e.key.length !== 1 || e.target.closest?.('input, textarea')) return;
+    typed = (typed + e.key.toLowerCase()).slice(-6);
+    if (typed === 'cheeto') {
+      typed = '';
+      startSnackMode();
+      dispatchEvent(new CustomEvent('arcade:secret', { detail: 'cheeto' }));
+    }
+  });
+
+  // Click the BM logo seven times in a row.
+  const mark = document.querySelector('.mark');
+  let clicks = 0;
+  let clickTimer = 0;
+  mark?.addEventListener('click', () => {
+    clicks++;
+    clearTimeout(clickTimer);
+    clickTimer = setTimeout(() => { clicks = 0; }, 1500);
+    if (clicks < 7) return;
+    clicks = 0;
+    mark.classList.add('mark--nac');
+    mark.textContent = 'NOT A CHEETO';
+    play('unlock', true);
+    setTimeout(() => { mark.classList.remove('mark--nac'); mark.textContent = 'BM'; }, 3500);
+    dispatchEvent(new CustomEvent('arcade:secret', { detail: 'logo' }));
+  });
+}
+
+let snack = false;
+function startSnackMode() {
+  if (snack) return;
+  snack = true;
+  showToast('SNACK MODE ON. (FOR THIS VISIT.)');
+  play('konami', true);
+  if (reduced) return;
+  const c = document.createElement('canvas');
+  c.width = 16;
+  c.height = 16;
+  sprite(c.getContext('2d'), PUFF_ROWS, 0, 0, { o: C.orange, y: C.gold }, 2);
+  const url = c.toDataURL();
+  let last = 0;
+  addEventListener('pointermove', (e) => {
+    const now = performance.now();
+    if (now - last < 45) return;
+    last = now;
+    const img = document.createElement('img');
+    img.src = url;
+    img.alt = '';
+    img.className = 'snack';
+    img.style.left = `${e.clientX - 8}px`;
+    img.style.top = `${e.clientY - 8}px`;
+    img.style.setProperty('--spin', `${pick([-1, 1]) * Math.round(rand(90, 360))}deg`);
+    img.addEventListener('animationend', () => img.remove());
+    (document.querySelector('dialog[open]') || document.body).append(img);
+  }, { passive: true });
+}
+
 // Diagnostic: open the site with ?keys to see every key the page receives and the code's progress.
 const debugBox = new URLSearchParams(location.search).has('keys') ? (() => {
   const box = document.createElement('pre');
@@ -407,7 +515,9 @@ export function startArcade() {
 
   renderBoard();
   soundTest();
-  if (unlocked.has('konami')) revealWarpZone(); // stays unlocked once found
+  levelSelect();
+  devRoom();
+  smallSecrets();
   document.getElementById('game')?.addEventListener('close', renderScores);
   trackTour();
   listenKonami();
