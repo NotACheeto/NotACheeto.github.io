@@ -522,3 +522,67 @@ kbd { font: 400 11px/1 var(--mono); padding: 3px 5px; border: 1px solid currentC
   .monitor-body { transform: none; }
   *, *::before, *::after { transition-duration: 0.01ms !important; }
 }
+
+/* ---------- One screen per world (desktop and laptop) ----------
+   Each section fills exactly one viewport: sizes scale with the screen height,
+   the content sits in columns, and the "Next" link moves up beside the title. */
+@media (min-width: 901px) and (min-height: 600px) {
+  :root { --hud-h: 66px; }
+  .world:not(.hero) { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
+  .world > .world-inner {
+    flex: 1; width: 100%; box-sizing: border-box;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center;
+    column-gap: 32px;
+    padding: calc(var(--hud-h) + 2.5vh) var(--gutter) 3.5vh;
+  }
+  .world p { font-size: clamp(14.5px, 2.05vh, 17px); line-height: 1.5; margin: 0 0 1.5vh; }
+  .lead, .bio-grid .lead { font-size: clamp(17px, 2.5vh, 22px); line-height: 1.38; }
+
+  /* header row: number + title + meta on the left, Next on the right */
+  .project-head { grid-column: 1; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 22px; }
+  .project-num { flex-basis: 100%; margin-bottom: 0.6vh; }
+  .title { font-size: clamp(46px, min(6.8vw, 10.5vh), 128px); }
+  .project-meta { margin: 0; font-size: clamp(12px, 1.65vh, 14px); }
+  .world-inner > .next { grid-column: 2; grid-row: 1; align-self: end; margin: 0 0 4px; }
+  .taskit-grid, .arb-grid, .about-grid { grid-column: 1 / -1; margin-top: clamp(16px, 3.6vh, 44px); align-items: center; }
+
+  /* games and screenshots size themselves from the height that's left */
+  .viewfinder { width: min(100%, calc((100svh - 470px) * 16 / 9 + 32px)); justify-self: end; }
+  .terminal { width: min(100%, calc((100svh - 510px) * 16 / 9 + 28px)); justify-self: end; }
+  .frame { width: min(100%, calc((100svh - 470px) * 16 / 9 + 6px)); justify-self: end; }
+  .viewfinder figcaption, .terminal figcaption, .frame figcaption { font-size: clamp(13.5px, 1.9vh, 15.5px); }
+  .actions { margin-top: 1.6vh; }
+  .role { padding: 1.2vh 0; }
+
+  /* BioTycoon: screenshot left, story right */
+  .world.project--bio > .world-inner { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; column-gap: clamp(28px, 3.6vw, 56px); }
+  .project--bio .project-head { grid-column: 1 / 3; }
+  .project--bio .world-inner > .next { grid-column: 3; }
+  .project--bio .monitor { grid-column: 1; grid-row: 2; align-self: center; margin: clamp(16px, 3.6vh, 44px) 0 0;
+    width: min(100%, calc((100svh - 330px) * 16 / 9 + 36px)); }
+  .project--bio .bio-grid { grid-column: 2 / -1; grid-row: 2; align-self: center; display: block; margin-top: clamp(16px, 3.6vh, 44px); }
+  .monitor figcaption { margin-top: 1.2vh; font-size: 12px; }
+
+  /* Arb: ticker sits under the HUD, the config block gets tighter */
+  .world.project--arb > .world-inner { padding-top: 2.5vh; }
+  .ticker { margin-top: var(--hud-h); }
+  .ticker-track { padding: 10px 0; }
+  .config { margin: 0.6vh 0 1.6vh; padding: 1.4vh 18px; font-size: clamp(12px, 1.7vh, 13.5px); line-height: 1.7; }
+
+  /* About: the facts list becomes two columns */
+  .facts { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; margin-top: 2vh; border-bottom: 0; }
+  .facts div { grid-template-columns: 1fr; gap: 2px; padding: 1.2vh 0; }
+  .facts dt { line-height: 1.4; }
+
+  /* Contact: title and email left, arcade progress right, footer pinned to the bottom */
+  .world.contact > .world-inner { grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); column-gap: clamp(32px, 5vw, 80px); align-items: center; }
+  .contact .world-inner > * { grid-column: 1; }
+  .contact .achievements { grid-column: 2; grid-row: 1 / span 4; margin: 0; align-self: center; }
+  .contact-title { font-size: clamp(64px, min(11vw, 17vh), 200px); }
+  .contact-email { font-size: clamp(24px, min(3.6vw, 6vh), 64px); margin: 3vh 0 2vh; }
+  .contact .world-inner > .next { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 4vh; }
+
+  /* Hero: the name scales down on short screens so the index and Next stay visible */
+  .hero-inner { padding-top: calc(var(--hud-h) + 3vh); }
+  .hero-name { font-size: clamp(64px, min(16vw, 23vh), 250px); }
+}
