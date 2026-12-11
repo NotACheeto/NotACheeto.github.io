@@ -30,6 +30,11 @@ body[data-theme="warp"]   { --bg: #140900; --fg: #fff1dc; --muted: #d9a77a; --ac
 
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+/* Lines break between words, never inside them: headings balance, paragraphs avoid lone last words */
+body { overflow-wrap: break-word; }
+h1, h2, h3, .lead, .project-meta, figcaption, .hero-line { text-wrap: balance; }
+p, dd, li { text-wrap: pretty; }
+.nobr { white-space: nowrap; }
 body {
   margin: 0;
   background: var(--bg);
@@ -386,7 +391,6 @@ body[data-theme="night"] .stars-bg { opacity: 1; }
   font: 700 clamp(26px, 5.6vw, 84px)/1.05 var(--display); font-stretch: 85%; letter-spacing: -0.02em;
   text-decoration-thickness: 3px; text-underline-offset: 0.14em; text-decoration-color: var(--accent);
   transition: font-stretch 0.5s var(--ease), color 0.2s;
-  overflow-wrap: anywhere;
 }
 .contact-email:hover { font-stretch: 120%; }
 .contact .links { font: 500 15px/1.4 var(--mono); }
@@ -633,6 +637,7 @@ body.quake main { animation: quake 0.45s steps(6) 2; }
   .hud nav { gap: 10px; }
   .hud nav a { font-size: 11px; }
   .hud .sound-toggle { display: none; }
+  .contact-email { font-size: clamp(20px, 6.9vw, 34px); }
   .level-map { aspect-ratio: 4 / 5; }
   .level-node { min-width: 0; padding: 6px 7px; font-size: 11px; }
   .game-bar { padding: 10px 10px 10px 14px; gap: 8px; }
