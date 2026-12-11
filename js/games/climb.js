@@ -78,7 +78,7 @@ function ridge(x, period, amp, phase) {
 export default {
   id: 'climb',
   title: 'SEND IT',
-  controls: 'TAP LEFT/MID/RIGHT THIRD, OR A/W/D, TO GRAB',
+  controls: 'TAP THE NEXT HOLD (OR PRESS A/W/D) TO GRAB IT',
   start(canvas) {
     const ctx = canvas.getContext('2d');
     ctx.imageSmoothingEnabled = false;
@@ -228,7 +228,7 @@ export default {
           }
         }
         if (run.started && mode === 'play') {
-          run.stamina -= (5 + heightM() * 0.12) * dt; // harder the higher you go
+          run.stamina -= (8 + heightM() * 0.2) * dt; // harder the higher you go
           if (run.stamina <= 0) beginFall();
         }
       } else if (mode === 'fall') {

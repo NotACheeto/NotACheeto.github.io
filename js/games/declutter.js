@@ -154,7 +154,10 @@ export default {
         if (clash) continue;
         const it = {
           type, x, y,
-          conf: randInt(80, 99),   // fake detection confidence, shown as .93
+          // fake detection confidence, shown as .93: high when the item is what the
+          // coach asked for, low otherwise (like a detector prompted with that word)
+          confHi: randInt(86, 99),
+          confLo: randInt(12, 45),
           shake: 0, flash: 0, detect: 0,
         };
         items.push(it);
@@ -387,7 +390,8 @@ export default {
 
     function drawDetection(it) {
       frame(ctx, it.x - 1, it.y - 1, CELL + 2, CELL + 2, C.mint);
-      const label = TYPES[it.type].name + ' .' + it.conf;
+      const wanted = step && it.type === step.type;
+      const label = TYPES[it.type].name + ' .' + (wanted ? it.confHi : it.confLo);
       const w = label.length * 8;
       const lx = clamp(it.x + CELL / 2 - w / 2, 2, W - w - 2);
       const ly = it.y - 12 >= HUD_H + 1 ? it.y - 12 : it.y + CELL + 3;

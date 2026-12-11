@@ -1,6 +1,6 @@
 # notacheeto.github.io
 
-Personal site for Benjamin Markway, built as a pixel-art arcade. Each project comes with a small playable minigame.
+Personal site for Benjamin Markway, built as a pixel-art arcade with small playable minigames.
 
 Plain HTML, CSS and JavaScript (ES modules). There's no build step, and GitHub Pages serves the files as they are.
 
@@ -23,7 +23,7 @@ Then open http://localhost:8123.
 | `js/main.js` | Game window, hero sky, icons, best scores, easter egg |
 | `js/attract.js` | Looping animations on the project cards |
 | `js/games/kit.js` | Shared helpers and palette for the minigames |
-| `js/games/*.js` | The four minigames. Each exports `{ id, title, controls, start(canvas) }`, and `start` returns a `stop` function |
+| `js/games/*.js` | The minigames. Each exports `{ id, title, controls, start(canvas) }`, and `start` returns a `stop` function |
 
 ## Adding a game
 

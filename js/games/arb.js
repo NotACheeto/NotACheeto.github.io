@@ -1,4 +1,5 @@
-// SPOT THE ARB: buy YES on one exchange and NO on the other when the pair costs under $1.00.
+// SPOT THE ARB: buy YES on Kalshi and NO on Polymarket one contract at a time.
+// At the close every YES+NO pair pays $1.00; unpaired contracts pay nothing.
 import {
   W, H, C, text, rect, frame, sprite, pointerPos, inside,
   rand, randInt, pick, clamp, loop, listeners, best, saveBest, overlay,
@@ -8,19 +9,20 @@ const ID = 'arb';
 const ROUND_SECONDS = 60;        // real seconds for the whole "15 MIN MARKET"
 const MARKET_SECONDS = 15 * 60;  // what the HUD clock shows
 const KILL_CENTS = -500;         // kill switch at -$5.00
-const COOLDOWN = 0.4;
-const LEG_WINDOW = 1.2;
-const LEG_CHANCE = 0.15;
+const COOLDOWN = 0.25;           // per side, between buys
 const GAME_OVER_LOCK = 0.6;
 const HISTORY_LEN = 50;          // chart samples, one per 0.1 s
-const CONTRACTS = 10;
+const PAIR_PAYOUT = 100;         // cents paid per YES+NO pair at the close
 
 // Layout
-const PANEL_Y = 22;
-const PANEL_H = 44;
+const PANEL_Y = 20;
+const PANEL_H = 38;
 const PANEL_W = 140;
-const CHART = { x: 8, y: 94, w: 192, h: 46 };
-const BTN = { x: 208, y: 94, w: 104, h: 46 };
+const LEFT_X = 8;
+const RIGHT_X = W - 8 - PANEL_W;
+const BTN_Y = 62;
+const BTN_H = 28;
+const CHART = { x: 8, y: 116, w: W - 16, h: 30 };
 const CHART_MIN = 92;
 const CHART_MAX = 106;
 
@@ -34,7 +36,7 @@ const price = (cents) => `$${(cents / 100).toFixed(2)}`;
 export default {
   id: ID,
   title: 'SPOT THE ARB',
-  controls: 'TAP BUY BOTH / SPACE when SUM < $1.00. Hedge on leg risk.',
+  controls: 'TAP BUY YES / BUY NO (or keys 1 / 2). Every YES+NO pair pays $1.00 at the close.',
 
   start(canvas) {
     const ctx = canvas.getContext('2d');
@@ -45,10 +47,10 @@ export default {
     let state = 'title'; // title | play | over
     let clock = 0;       // for blinking text
     let elapsed = 0;     // seconds into the round
-    let pnl = 0;         // cents
-    let trades = 0;
-    let cooldown = 0;
-    let leg = null;      // { left } while a leg-risk hedge is pending
+    let yesOwned = 0;
+    let noOwned = 0;
+    let spent = 0;       // cents
+    const cooldown = { yes: 0, no: 0 };
     let floaters = [];   // { str, color, x, y, life }
     let overT = 0;
     let heading = '';
@@ -71,13 +73,18 @@ export default {
     let noDir = -1;
     let history = new Array(HISTORY_LEN).fill(102);
 
+    const pairs = () => Math.min(yesOwned, noOwned);
+    // Marked P&L: pairs are worth $1.00 each, unpaired contracts count as $0.
+    const pnl = () => pairs() * PAIR_PAYOUT - spent;
+
     function resetRound() {
       state = 'play';
       elapsed = 0;
-      pnl = 0;
-      trades = 0;
-      cooldown = 0.2;
-      leg = null;
+      yesOwned = 0;
+      noOwned = 0;
+      spent = 0;
+      cooldown.yes = 0.2;
+      cooldown.no = 0.2;
       floaters = [];
       evt = null;
       evtTimer = 1.5;
@@ -85,13 +92,12 @@ export default {
     }
 
     function endRound(title, color) {
-      if (leg) { pnl -= 60; leg = null; }
       evt = null; // don't leave a price dip pinned behind the game-over screen
       state = 'over';
       overT = 0;
       heading = title;
       headingColor = color;
-      newBest = saveBest(ID, Math.max(0, pnl));
+      newBest = saveBest(ID, Math.max(0, pnl()));
       bestShown = best(ID);
     }
 
@@ -103,7 +109,7 @@ export default {
       if (evt) {
         noC = evt.target - yesC; // dislocation pins the sum
       } else {
-        // Normal market: sum stays $1.01 to $1.05 so only dislocations are arbs.
+        // Normal market: the sum stays $1.01 to $1.05, so buying both at once loses.
         noC = clamp(Math.round(spread - yesWalk + noiseNo), 101 - yesC, 105 - yesC);
       }
       sum = yesC + noC;
@@ -112,7 +118,7 @@ export default {
     }
 
     function walkPrices() {
-      yesWalk = clamp(yesWalk + (50 - yesWalk) * 0.06 + rand(-1.4, 1.4), 38, 62);
+      yesWalk = clamp(yesWalk + (50 - yesWalk) * 0.08 + rand(-1.2, 1.2), 42, 58);
       noiseNo = clamp(noiseNo * 0.7 + rand(-0.9, 0.9), -1.5, 1.5);
       spread = clamp(spread + rand(-0.3, 0.3), 102, 103.5);
     }
@@ -129,47 +135,23 @@ export default {
     }
 
     // ---- actions ----
-    function floatText(str, color) {
-      floaters.push({ str, color, x: BTN.x + BTN.w / 2, y: BTN.y - 4, life: 1 });
+    function floatText(str, color, x) {
+      floaters.push({ str, color, x, y: BTN_Y - 4, life: 1 });
     }
 
-    function applyPnl(delta) {
-      pnl += delta;
-      if (pnl <= KILL_CENTS) endRound('KILL SWITCH', C.red);
-    }
-
-    function buyBoth() {
-      if (cooldown > 0) return;
-      cooldown = COOLDOWN;
-      trades++;
-      if (sum < 100) {
-        if (Math.random() < LEG_CHANCE) {
-          leg = { left: LEG_WINDOW };
-          floatText('NOT FILLED', C.orange);
-        } else {
-          const gain = (100 - sum) * CONTRACTS;
-          floatText(`+${money(gain)}`, C.green);
-          applyPnl(gain);
-        }
-      } else {
-        const loss = (sum - 100 + 1) * CONTRACTS;
-        floatText(`-${money(loss)}`, C.red);
-        applyPnl(-loss);
-      }
-    }
-
-    function hedge() {
-      leg = null;
-      cooldown = COOLDOWN;
-      floatText('-$0.05', C.red);
-      applyPnl(-5);
-    }
-
-    // The single player action: hedge if a leg is open, else buy.
-    function act() {
-      if (state !== 'play') return;
-      if (leg) hedge();
-      else buyBoth();
+    function buy(side) {
+      if (state !== 'play' || cooldown[side] > 0) return;
+      cooldown[side] = COOLDOWN;
+      const cost = side === 'yes' ? yesC : noC;
+      const pairsBefore = pairs();
+      if (side === 'yes') yesOwned++;
+      else noOwned++;
+      spent += cost;
+      // Show how this buy moved the marked P&L: completing a pair adds $1.00.
+      const delta = (pairs() - pairsBefore) * PAIR_PAYOUT - cost;
+      const x = (side === 'yes' ? LEFT_X : RIGHT_X) + PANEL_W / 2;
+      floatText(`${delta >= 0 ? '+' : '-'}${money(Math.abs(delta))}`, delta >= 0 ? C.green : C.red, x);
+      if (pnl() <= KILL_CENTS) endRound('KILL SWITCH', C.red);
     }
 
     function startOrRestart() {
@@ -185,7 +167,8 @@ export default {
 
       if (state === 'play') {
         elapsed += dt;
-        cooldown = Math.max(0, cooldown - dt);
+        cooldown.yes = Math.max(0, cooldown.yes - dt);
+        cooldown.no = Math.max(0, cooldown.no - dt);
 
         if (evt) {
           evt.left -= dt;
@@ -195,16 +178,7 @@ export default {
           if (evtTimer <= 0) spawnEvent();
         }
 
-        if (leg) {
-          leg.left -= dt;
-          if (leg.left <= 0) {
-            leg = null;
-            cooldown = COOLDOWN;
-            floatText('-$0.60', C.red);
-            applyPnl(-60);
-          }
-        }
-        if (state === 'play' && elapsed >= ROUND_SECONDS) endRound('MARKET CLOSED', C.gold);
+        if (elapsed >= ROUND_SECONDS) endRound('MARKET CLOSED', C.gold);
       } else if (state === 'over') {
         overT += dt;
       }
@@ -226,9 +200,10 @@ export default {
     function drawHud() {
       rect(ctx, 0, 0, W, 14, C.night);
       rect(ctx, 0, 14, W, 1, C.line);
+      const p = pnl();
       text(ctx, 'P&L', 4, 3, { color: C.dim });
-      text(ctx, money(pnl), 36, 3, { color: pnl < 0 ? C.red : pnl > 0 ? C.green : C.white });
-      text(ctx, `TRADES ${trades}`, 168, 3, { color: C.dim, align: 'center' });
+      text(ctx, money(p), 36, 3, { color: p < 0 ? C.red : p > 0 ? C.green : C.white });
+      text(ctx, `PAIRS ${pairs()}`, 176, 3, { color: C.dim, align: 'center' });
       const secs = Math.ceil(Math.max(0, ROUND_SECONDS - elapsed) * (MARKET_SECONDS / ROUND_SECONDS));
       const clockStr = `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
       text(ctx, clockStr, W - 4, 3, { color: ROUND_SECONDS - elapsed < 10 && state === 'play' ? C.red : C.white, align: 'right' });
@@ -237,9 +212,17 @@ export default {
     function drawPanel(x, label, labelColor, cents, dir) {
       rect(ctx, x, PANEL_Y, PANEL_W, PANEL_H, C.panel);
       frame(ctx, x, PANEL_Y, PANEL_W, PANEL_H, C.line);
-      text(ctx, label, x + PANEL_W / 2, PANEL_Y + 6, { color: labelColor, align: 'center' });
-      text(ctx, price(cents), x + PANEL_W / 2 - 4, PANEL_Y + 22, { size: 16, align: 'center' });
-      sprite(ctx, dir > 0 ? ARROW_UP : ARROW_DOWN, x + PANEL_W - 18, PANEL_Y + 25, { a: dir > 0 ? C.green : C.red }, 2);
+      text(ctx, label, x + PANEL_W / 2, PANEL_Y + 5, { color: labelColor, align: 'center' });
+      text(ctx, price(cents), x + PANEL_W / 2 - 4, PANEL_Y + 18, { size: 16, align: 'center' });
+      sprite(ctx, dir > 0 ? ARROW_UP : ARROW_DOWN, x + PANEL_W - 18, PANEL_Y + 21, { a: dir > 0 ? C.green : C.red }, 2);
+    }
+
+    function drawBuyButton(x, label, key, owned, cool, color) {
+      const ready = cool <= 0;
+      rect(ctx, x, BTN_Y, PANEL_W, BTN_H, ready ? color : C.panel);
+      frame(ctx, x, BTN_Y, PANEL_W, BTN_H, ready ? C.white : C.grey);
+      text(ctx, `${label} [${key}]`, x + PANEL_W / 2, BTN_Y + 5, { color: ready ? C.ink : C.grey, align: 'center' });
+      text(ctx, `OWN ${owned}`, x + PANEL_W / 2, BTN_Y + 16, { color: ready ? C.night : C.grey, align: 'center' });
     }
 
     function chartY(v) {
@@ -265,67 +248,49 @@ export default {
       }
     }
 
-    function drawButton() {
-      let fill = C.teal;
-      let edge = C.mint;
-      let label = 'BUY BOTH';
-      let sub = 'SPACE';
-      let labelColor = C.ink;
-      if (leg) {
-        const on = Math.floor(clock * 8) % 2 === 0;
-        fill = on ? C.red : C.orange;
-        edge = C.white;
-        label = 'HEDGE';
-        sub = '-$0.05';
-        labelColor = C.white;
-      } else if (cooldown > 0) {
-        fill = C.panel;
-        edge = C.grey;
-        labelColor = C.grey;
-        sub = '...';
-      }
-      rect(ctx, BTN.x, BTN.y, BTN.w, BTN.h, fill);
-      frame(ctx, BTN.x, BTN.y, BTN.w, BTN.h, edge);
-      text(ctx, label, BTN.x + BTN.w / 2, BTN.y + 14, { color: labelColor, align: 'center' });
-      text(ctx, sub, BTN.x + BTN.w / 2, BTN.y + 28, { color: leg ? C.white : cooldown > 0 ? C.grey : C.night, align: 'center' });
-    }
-
     function drawBottom() {
-      if (leg) {
-        const on = Math.floor(clock * 8) % 2 === 0;
-        text(ctx, 'LEG RISK! HEDGE', W / 2, 148, { color: on ? C.red : C.white, align: 'center' });
-        text(ctx, 'ONE LEG NOT FILLED', W / 2, 160, { color: C.orange, align: 'center' });
-        rect(ctx, 100, 172, 120, 3, C.panel);
-        rect(ctx, 100, 172, 120 * clamp(leg.left / LEG_WINDOW, 0, 1), 3, C.orange);
+      text(ctx, `PAIRS ${pairs()} = ${money(pairs() * PAIR_PAYOUT)}   SPENT ${money(spent)}`, W / 2, 150, { color: C.white, align: 'center' });
+      const extra = yesOwned - noOwned;
+      if (sum < 100) {
+        if (Math.floor(clock * 6) % 2 === 0) text(ctx, 'ARB! YES + NO < $1.00', W / 2, 160, { color: C.green, align: 'center' });
+      } else if (extra !== 0) {
+        const side = extra > 0 ? 'YES' : 'NO';
+        text(ctx, `UNPAIRED: ${Math.abs(extra)} ${side} (WORTH $0)`, W / 2, 160, { color: C.orange, align: 'center' });
       } else {
-        text(ctx, 'BUY BOTH WHEN SUM < $1.00', W / 2, 150, { color: C.dim, align: 'center' });
-        // market clock bar
-        rect(ctx, 8, 170, W - 16, 4, C.panel);
-        rect(ctx, 8, 170, (W - 16) * clamp(1 - elapsed / ROUND_SECONDS, 0, 1), 4, C.teal);
+        text(ctx, 'EACH YES+NO PAIR PAYS $1.00', W / 2, 160, { color: C.dim, align: 'center' });
       }
+      // market clock bar
+      rect(ctx, 8, 172, W - 16, 4, C.panel);
+      rect(ctx, 8, 172, (W - 16) * clamp(1 - elapsed / ROUND_SECONDS, 0, 1), 4, C.teal);
     }
 
     function draw() {
       rect(ctx, 0, 0, W, H, C.night);
       drawHud();
-      drawPanel(8, 'KALSHI YES', C.blue, yesC, yesDir);
-      drawPanel(W - 8 - PANEL_W, 'POLY NO', C.purple, noC, noDir);
-      text(ctx, '+', W / 2, 36, { size: 16, color: C.dim, align: 'center' });
-      text(ctx, `SUM ${price(sum)}`, W / 2, 72, { size: 16, color: sum < 100 ? C.green : C.white, align: 'center' });
+      drawPanel(LEFT_X, 'KALSHI YES', C.blue, yesC, yesDir);
+      drawPanel(RIGHT_X, 'POLY NO', C.purple, noC, noDir);
+      text(ctx, '+', W / 2, 31, { size: 16, color: C.dim, align: 'center' });
+      drawBuyButton(LEFT_X, 'BUY YES', 1, yesOwned, cooldown.yes, C.blue);
+      drawBuyButton(RIGHT_X, 'BUY NO', 2, noOwned, cooldown.no, C.purple);
+      text(ctx, `SUM ${price(sum)}`, W / 2, 96, { size: 16, color: sum < 100 ? C.green : C.white, align: 'center' });
       drawChart();
-      drawButton();
       drawBottom();
       for (const f of floaters) text(ctx, f.str, f.x, f.y, { color: f.color, align: 'center' });
 
       if (state === 'title') {
         overlay(ctx, 'SPOT THE ARB', [
-          'BUY BOTH WHEN SUM < $1.00',
+          'BUY YES AND NO SEPARATELY',
+          'EACH YES+NO PAIR PAYS $1.00',
           'SIMULATED PRICES - JUST A GAME',
           `BEST ${money(best(ID))}`,
           'CLICK / TAP TO START',
         ], clock);
       } else if (state === 'over') {
-        const lines = [`P&L ${money(pnl)}`, `BEST ${money(bestShown)}`];
+        const lines = [
+          `PAIRS ${pairs()} = ${money(pairs() * PAIR_PAYOUT)}`,
+          `SPENT ${money(spent)}`,
+          `P&L ${money(pnl())}   BEST ${money(bestShown)}`,
+        ];
         if (newBest) lines.push('NEW BEST!');
         lines.push('CLICK / TAP TO PLAY AGAIN');
         overlay(ctx, heading, lines, clock, headingColor);
@@ -338,14 +303,20 @@ export default {
       e.preventDefault();
       if (state !== 'play') { startOrRestart(); return; }
       const p = pointerPos(canvas, e);
-      if (inside(p.x, p.y, BTN.x, BTN.y, BTN.w, BTN.h)) act();
+      if (inside(p.x, p.y, LEFT_X, BTN_Y, PANEL_W, BTN_H)) buy('yes');
+      else if (inside(p.x, p.y, RIGHT_X, BTN_Y, PANEL_W, BTN_H)) buy('no');
     });
     input.on(window, 'keydown', (e) => {
-      if (e.code !== 'Space') return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (!e.repeat && state !== 'play') startOrRestart();
+        return;
+      }
+      const side = e.key === '1' || e.key === 'ArrowLeft' ? 'yes' : e.key === '2' || e.key === 'ArrowRight' ? 'no' : null;
+      if (!side) return;
       e.preventDefault();
-      if (e.repeat) return;
-      if (state === 'play') act();
-      else startOrRestart();
+      if (!e.repeat) buy(side);
     });
 
     refreshPrices();

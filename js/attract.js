@@ -12,7 +12,8 @@ const ITEMS = [
   { name: 'BOX', x: 96, y: 66, rows: ['tttttt', 'tbbbbt', 'tttttt', 'tttttt', 'tttttt'], c: { t: C.tan, b: C.brown } },
   { name: 'PAPER', x: 52, y: 62, rows: ['wwww', 'wddw', 'wwww', 'wddw'], c: { w: C.white, d: C.dim } },
 ];
-const CONF = ['.93', '.88', '.97', '.91', '.85'];
+// The coach asks for mugs, so only the mug scores high.
+const CONF = ['.31', '.94', '.22', '.38', '.17'];
 
 function taskit(ctx, t) {
   // wall, window, floor

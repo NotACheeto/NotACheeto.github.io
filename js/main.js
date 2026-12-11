@@ -7,7 +7,6 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // ---------- Games ----------
 const GAMES = {
   declutter: () => import('./games/declutter.js'),
-  cell: () => import('./games/cell.js'),
   arb: () => import('./games/arb.js'),
   climb: () => import('./games/climb.js'),
 };
