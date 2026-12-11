@@ -132,13 +132,19 @@ function trackTour() {
 
 // ---------- Konami code ----------
 const SEQ = ['up', 'up', 'down', 'down', 'left', 'right', 'left', 'right', 'b', 'a'];
-const KEYMAP = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyB: 'b', KeyA: 'a' };
+// Arrows or WASD both work. A is both "left" and the final "a", so a key maps to every input it can mean.
+const KEYMAP = {
+  ArrowUp: ['up'], ArrowDown: ['down'], ArrowLeft: ['left'], ArrowRight: ['right'],
+  KeyW: ['up'], KeyS: ['down'], KeyA: ['left', 'a'], KeyD: ['right'], KeyB: ['b'],
+};
+const LETTERS = { w: 'KeyW', a: 'KeyA', s: 'KeyS', d: 'KeyD', b: 'KeyB' };
 const IGNORE = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Fn', 'AltGraph']);
 let pos = 0;
 
 function feed(input) {
-  if (input === SEQ[pos]) pos++;
-  else pos = input === 'up' ? (pos >= 2 ? 2 : 1) : 0; // extra Ups still count as a fresh start
+  const opts = [].concat(input);
+  if (opts.includes(SEQ[pos])) pos++;
+  else pos = opts.includes('up') ? (pos >= 2 ? 2 : 1) : 0; // extra Ups still count as a fresh start
   if (pos === SEQ.length) {
     pos = 0;
     celebrate();
@@ -180,7 +186,7 @@ function listenKonami() {
   // Capture phase on window, so page and game handlers can't swallow the keys first.
   // Works with a game open too. If a key's keydown never arrives (some extensions eat it),
   // its keyup still counts.
-  const toInput = (e) => KEYMAP[e.code] || KEYMAP[e.key] || ({ b: 'b', a: 'a' })[(e.key || '').toLowerCase()];
+  const toInput = (e) => KEYMAP[e.code] || KEYMAP[e.key] || KEYMAP[LETTERS[(e.key || '').toLowerCase()]];
   const down = new Set();
   addEventListener('keydown', (e) => {
     if (e.repeat || IGNORE.has(e.key)) return;
