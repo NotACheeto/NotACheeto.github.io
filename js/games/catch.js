@@ -1,18 +1,17 @@
 // CHEETO CATCHER - the Warp zone's bonus game. Catch the puffs, dodge the broccoli.
 import {
-  W, H, C, text, rect, sprite, pointerPos, rand, clamp,
+  W, H, C, text, rect, sprite, pointerPos, rand, clamp, PUFF, PUFF_COLORS, PUFF_GOLD, PUFF_GREY,
   loop, listeners, best, saveBest, overlay, sfx,
 } from './kit.js';
 
 const ID = 'catch';
 const HUD_H = 14;
-const BOWL_W = 34;
-const BOWL_Y = H - 22;
+const BOWL_W = 68; // BOWL drawn at 2x
+const BOWL_Y = H - 18;
 const LIVES = 3;
 const OVER_DELAY = 0.6;
 
-const PUFF = ['..oo....', '.oooo.o.', 'oooooooo', '.oyooooo', 'oooooyo.', '.oooooo.', '..oo.oo.', '........'];
-const BROC = ['..gggg..', '.gGggGg.', 'gggGgggg', '.gggggg.', '...ss...', '...ss...', '..ssss..', '........'];
+const BROC = ['...gggggg...', '.ggGgggGgg..', 'gggggGggggg.', 'gGgggggggGgg', '.gggggGggg..', '...gg.gg....', '.....ss.....', '.....ss.....', '....ssss....', '............'];
 const BOWL = [
   'b................................b',
   'bb..............................bb',
@@ -22,8 +21,8 @@ const BOWL = [
   '.....bbbbbbbbbbbbbbbbbbbbbbbb.....',
 ];
 const KINDS = {
-  puff: { rows: PUFF, colors: { o: C.orange, y: C.gold }, points: 1 },
-  gold: { rows: PUFF, colors: { o: C.gold, y: C.white }, points: 5 },
+  puff: { rows: PUFF, colors: PUFF_COLORS, points: 1 },
+  gold: { rows: PUFF, colors: PUFF_GOLD, points: 5 },
   broc: { rows: BROC, colors: { g: C.green, G: C.teal, s: C.tan }, points: 0 },
 };
 
@@ -77,7 +76,7 @@ export default {
       const r = Math.random();
       const kind = r < 0.06 ? 'gold' : r < 0.06 + Math.min(0.32, 0.12 + elapsed * 0.004) ? 'broc' : 'puff';
       const speed = 46 + elapsed * 1.6 + rand(-6, 10);
-      items.push({ kind, x: rand(8, W - 24), y: HUD_H - 16, vy: speed, spin: rand(-1, 1) });
+      items.push({ kind, x: rand(6, W - 34), y: HUD_H - 20, vy: speed, spin: rand(-1, 1) });
     }
 
     // ---- input ----
@@ -134,8 +133,8 @@ export default {
 
       for (const it of items) {
         it.y += it.vy * dt;
-        const cx = it.x + 8;
-        const caught = it.y + 14 >= BOWL_Y && it.y + 8 <= BOWL_Y + 4 && Math.abs(cx - bowlX) < BOWL_W / 2 + 2;
+        const cx = it.x + 14;
+        const caught = it.y + 18 >= BOWL_Y && it.y + 10 <= BOWL_Y + 4 && Math.abs(cx - bowlX) < BOWL_W / 2 + 4;
         if (caught) {
           it.dead = true;
           if (it.kind === 'broc') {
@@ -180,7 +179,7 @@ export default {
       }
 
       for (const it of items) sprite(ctx, KINDS[it.kind].rows, Math.round(it.x), Math.round(it.y), KINDS[it.kind].colors, 2);
-      sprite(ctx, BOWL, Math.round(bowlX - BOWL_W / 2), BOWL_Y, { b: C.blue, w: C.white }, 1);
+      sprite(ctx, BOWL, Math.round(bowlX - BOWL_W / 2), BOWL_Y, { b: C.blue, w: C.white }, 2);
 
       for (const f of floats) text(ctx, f.str, f.x, f.y, { color: f.color, align: 'center' });
 
@@ -188,7 +187,7 @@ export default {
       rect(ctx, -4, 0, W + 8, HUD_H, C.ink);
       text(ctx, `SCORE ${score}`, 4, 3, { color: C.gold });
       text(ctx, mult() > 1 ? `X${mult()}` : '', W / 2, 3, { color: C.orange, align: 'center' });
-      for (let i = 0; i < LIVES; i++) sprite(ctx, PUFF, W - 12 - i * 11, 3, i < lives ? { o: C.orange, y: C.gold } : { o: C.grey, y: C.grey }, 1);
+      for (let i = 0; i < LIVES; i++) sprite(ctx, PUFF, W - 18 - i * 17, 2, i < lives ? PUFF_COLORS : PUFF_GREY, 1);
       ctx.restore();
 
       if (mode === 'title') {

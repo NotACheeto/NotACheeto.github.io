@@ -27,6 +27,32 @@ export const C = {
   grey: '#6b6b8f',
 };
 
+// The site's cheese puff: a bent, knobbly curl with darker dust specks (14x10).
+export const PUFF = [
+  '....oooo......',
+  '..oollooo.....',
+  '.oolooodoo....',
+  '.ooooooooo....',
+  'oodooo.ooooo..',
+  'ooooo...oodoo.',
+  '.oooe...ooooo.',
+  '..ee.....ooooe',
+  '.........oodoe',
+  '..........eee.',
+];
+export const PUFF_COLORS = { o: '#ff8a1f', l: '#ffc06b', d: '#c9520a', e: '#d96a12' };
+export const PUFF_GOLD = { o: '#ffd34d', l: '#fff4c2', d: '#c99a1a', e: '#e0b030' };
+export const PUFF_GREY = { o: '#6b6b8f', l: '#9a9ac8', d: '#4a4a6a', e: '#55557a' };
+
+// A puff as an image URL, for DOM effects (scale = pixels per sprite pixel).
+export function puffURL(scale = 2) {
+  const c = document.createElement('canvas');
+  c.width = 14 * scale;
+  c.height = 10 * scale;
+  sprite(c.getContext('2d'), PUFF, 0, 0, PUFF_COLORS, scale);
+  return c.toDataURL();
+}
+
 // Pixel text. Sizes should be multiples of 8 (8 or 16) to stay crisp.
 export function text(ctx, str, x, y, { color = C.white, size = 8, align = 'left', baseline = 'top' } = {}) {
   ctx.font = `${size}px ${FONT}`;

@@ -1,5 +1,5 @@
 // Arcade layer: optional chiptune sound effects, local achievements and the Konami code.
-import { C, sprite, rand, pick } from './games/kit.js';
+import { sprite, rand, pick, PUFF, PUFF_COLORS, puffURL } from './games/kit.js';
 import { tune } from './fx.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -168,7 +168,6 @@ function celebrate() {
 }
 
 // ---------- The warp: shake, hyperspace, dissolve into the secret level ----------
-const PUFF_ROWS = ['..oo....', '.oooo.o.', 'oooooooo', '.oyooooo', 'oooooyo.', '.oooooo.', '..oo.oo.', '........'];
 
 // Revealed for this page view only: a reload locks it again, so the code is needed every time.
 function revealWarpZone() {
@@ -208,9 +207,9 @@ function warpTo() {
   const stars = Array.from({ length: 260 }, () => ({ a: rand(0, Math.PI * 2), d: rand(2, Math.max(w, h)), s: rand(0.6, 1.6),
     c: pick(['#ff8a1f', '#ffd34d', '#fff1dc', '#ff8a1f', '#ff5a1f']) }));
   const puff = document.createElement('canvas');
-  puff.width = 8;
-  puff.height = 8;
-  sprite(puff.getContext('2d'), PUFF_ROWS, 0, 0, { o: '#ff8a1f', y: '#ffd34d' }, 1);
+  puff.width = 14;
+  puff.height = 10;
+  sprite(puff.getContext('2d'), PUFF, 0, 0, PUFF_COLORS, 1);
   const cells = Array.from({ length: Math.ceil(w / 6) * Math.ceil(h / 6) }, () => Math.random());
 
   const T_IN = reduced ? 0 : 2000;   // hyperspace length
@@ -243,7 +242,7 @@ function warpTo() {
       ctx.translate(cx, cy);
       ctx.rotate(t / 160);
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(puff, -4 * k, -4 * k, 8 * k, 8 * k);
+      ctx.drawImage(puff, -7 * k, -5 * k, 14 * k, 10 * k);
       ctx.restore();
     }
     const outStart = T_IN + HOLD;
@@ -304,11 +303,7 @@ function soundTest() {
 }
 
 function rainPuffs() {
-  const c = document.createElement('canvas');
-  c.width = 16;
-  c.height = 16;
-  sprite(c.getContext('2d'), PUFF_ROWS, 0, 0, { o: C.orange, y: C.gold }, 2);
-  const url = c.toDataURL();
+  const url = puffURL(2);
   for (let i = 0; i < 28; i++) {
     const img = document.createElement('img');
     img.src = url;
@@ -330,6 +325,7 @@ function levelSelect() {
   const map = document.querySelector('.level-map');
   if (!map) return;
   const marker = map.querySelector('.level-marker');
+  marker.style.backgroundImage = `url(${puffURL(2)})`;
   const move = (node) => {
     marker.style.left = node.style.left;
     marker.style.top = node.style.top;
@@ -404,11 +400,7 @@ function startSnackMode() {
   showToast('SNACK MODE ON. (FOR THIS VISIT.)');
   play('konami', true);
   if (reduced) return;
-  const c = document.createElement('canvas');
-  c.width = 16;
-  c.height = 16;
-  sprite(c.getContext('2d'), PUFF_ROWS, 0, 0, { o: C.orange, y: C.gold }, 2);
-  const url = c.toDataURL();
+  const url = puffURL(2);
   let last = 0;
   addEventListener('pointermove', (e) => {
     const now = performance.now();

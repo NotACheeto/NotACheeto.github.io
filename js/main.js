@@ -1,4 +1,4 @@
-import { C, rand, pick, clamp, sprite } from './games/kit.js';
+import { C, rand, pick, clamp, sprite, PUFF, PUFF_COLORS } from './games/kit.js';
 import { startAttract } from './attract.js';
 import { startFx } from './fx.js';
 import { startArcade, play, unlock } from './arcade.js';
@@ -135,7 +135,6 @@ function heroSky(canvas) {
   let moonClicks = 0;
   let moonHit = 0;
   let moonPuff = false;
-  const MOON_PUFF = ['..oo....', '.oooo.o.', 'oooooooo', '.oyooooo', 'oooooyo.', '.oooooo.', '..oo.oo.', '........'];
   const hero = canvas.closest('.hero');
   const nearMoon = (e) => {
     const r = canvas.getBoundingClientRect();
@@ -208,7 +207,7 @@ function heroSky(canvas) {
     const my = Math.round(h * 0.2);
     moonAt = { x: mx * SCALE, y: my * SCALE };
     if (moonPuff) {
-      sprite(ctx, MOON_PUFF, mx - 8, my - 8, { o: C.orange, y: C.gold }, 2);
+      sprite(ctx, PUFF, mx - 14, my - 10, PUFF_COLORS, 2);
     } else {
       const wob = moonHit > 0 ? Math.round(Math.sin(t * 60) * 1) : 0;
       for (let dy = -6; dy <= 6; dy++) {
