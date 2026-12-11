@@ -22,6 +22,34 @@ function whileVisible(el, draw) {
   }).observe(el);
 }
 
+// ---------- Shared pointer, eased, for the backgrounds ----------
+// x/y run -0.5..0.5 across the viewport; cx/cy are client px. Under reduced motion it stays centered.
+const ptr = { x: 0, y: 0, tx: 0, ty: 0, cx: -1e4, cy: -1e4, on: 0, ton: 0 };
+function trackPointer() {
+  if (reduced) return;
+  const root = document.documentElement;
+  let raf = 0;
+  const step = () => {
+    ptr.x += (ptr.tx - ptr.x) * 0.08;
+    ptr.y += (ptr.ty - ptr.y) * 0.08;
+    ptr.on += (ptr.ton - ptr.on) * 0.08;
+    root.style.setProperty('--mx', ptr.x.toFixed(4));
+    root.style.setProperty('--my', ptr.y.toFixed(4));
+    const settled = Math.abs(ptr.tx - ptr.x) + Math.abs(ptr.ty - ptr.y) + Math.abs(ptr.ton - ptr.on) < 0.001;
+    raf = settled ? 0 : requestAnimationFrame(step);
+  };
+  const kick = () => { if (!raf) raf = requestAnimationFrame(step); };
+  addEventListener('pointermove', (e) => {
+    ptr.tx = clamp(e.clientX / innerWidth - 0.5, -0.5, 0.5);
+    ptr.ty = clamp(e.clientY / innerHeight - 0.5, -0.5, 0.5);
+    ptr.cx = e.clientX;
+    ptr.cy = e.clientY;
+    ptr.ton = 1;
+    kick();
+  }, { passive: true });
+  document.addEventListener('pointerleave', () => { ptr.ton = 0; kick(); });
+}
+
 // ---------- World themes + nav + titles ----------
 function worlds() {
   const sections = [...document.querySelectorAll('.world[data-theme]')];
@@ -189,9 +217,24 @@ function cells(canvas) {
   };
   const draw = (t) => {
     ctx.clearRect(0, 0, w, h);
+    const r = canvas.getBoundingClientRect();
+    const mx = (ptr.cx - r.left) / S;
+    const my = (ptr.cy - r.top) / S;
     for (const c of list) {
-      const x = ((c.x + c.vx * t + Math.sin(t * 0.6 + c.ph) * 3) % (w + 20) + w + 20) % (w + 20) - 10;
-      const y = ((c.y + c.vy * t) % (h + 20) + h + 20) % (h + 20) - 10;
+      // bigger cells sit "closer", so they slide further with the mouse
+      const px = -ptr.x * c.r * 3;
+      const py = -ptr.y * c.r * 3;
+      let x = ((c.x + c.vx * t + Math.sin(t * 0.6 + c.ph) * 3 + px) % (w + 20) + w + 20) % (w + 20) - 10;
+      let y = ((c.y + c.vy * t + py) % (h + 20) + h + 20) % (h + 20) - 10;
+      // and they shy away from the cursor
+      const dx = x - mx;
+      const dy = y - my;
+      const d = Math.hypot(dx, dy);
+      if (d < 34 && d > 0.01) {
+        const push = (1 - d / 34) ** 2 * 14 * ptr.on;
+        x += (dx / d) * push;
+        y += (dy / d) * push;
+      }
       ctx.globalAlpha = 0.35;
       disk(x, y, c.r, c.c);
       ctx.globalAlpha = 0.6;
@@ -206,27 +249,81 @@ function cells(canvas) {
 }
 
 // ---------- Topographic contour lines behind About ----------
+// The cursor raises a hill: nearby contours spread away from it.
 function topo(svg) {
   const W = 1440;
   const H = 1000;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   const NS = 'http://www.w3.org/2000/svg';
   const g = document.createElementNS(NS, 'g');
+  const lines = [];
   for (let k = -2; k < 18; k++) {
-    let d = '';
+    const pts = [];
     for (let x = -60; x <= W + 60; x += 24) {
-      const y = k * 62
+      pts.push([x, k * 62
         + 46 * Math.sin(x * 0.0042 + k * 0.55)
         + 22 * Math.sin(x * 0.011 + k * 1.7)
-        + 10 * Math.sin(x * 0.027 - k);
-      d += `${d ? 'L' : 'M'}${x} ${y.toFixed(1)}`;
+        + 10 * Math.sin(x * 0.027 - k)]);
     }
     const path = document.createElementNS(NS, 'path');
-    path.setAttribute('d', d);
     if (k % 5 === 0) path.setAttribute('class', 'index');
     g.append(path);
+    lines.push({ path, pts });
   }
   svg.append(g);
+
+  let last = '';
+  const draw = () => {
+    const r = svg.getBoundingClientRect();
+    const hx = ((ptr.cx - r.left) / r.width) * W;
+    const hy = ((ptr.cy - r.top) / r.height) * H;
+    const lens = 0.9 * ptr.on;
+    const key = `${hx | 0},${hy | 0},${lens.toFixed(3)}`;
+    if (key === last) return;
+    last = key;
+    for (const { path, pts } of lines) {
+      let d = '';
+      for (const [x, y0] of pts) {
+        const dx = x - hx;
+        const dy = y0 - hy;
+        const f = Math.exp(-(dx * dx + dy * dy) / (2 * 190 * 190));
+        const y = y0 + dy * lens * f; // smooth lens: lines spread apart around the cursor
+        d += `${d ? 'L' : 'M'}${x} ${y.toFixed(1)}`;
+      }
+      path.setAttribute('d', d);
+    }
+  };
+  draw();
+  if (!reduced) whileVisible(svg, draw);
+}
+
+// ---------- Taskit: a camera reticle that trails the cursor ----------
+function reticle(section) {
+  if (reduced || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  const el = document.createElement('div');
+  el.className = 'reticle';
+  el.setAttribute('aria-hidden', 'true');
+  section.prepend(el);
+  let x = 0;
+  let y = 0;
+  let tx = 0;
+  let ty = 0;
+  let raf = 0;
+  const step = () => {
+    x += (tx - x) * 0.12;
+    y += (ty - y) * 0.12;
+    el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.3 ? requestAnimationFrame(step) : 0;
+  };
+  section.addEventListener('pointermove', (e) => {
+    const r = section.getBoundingClientRect();
+    tx = e.clientX - r.left;
+    ty = e.clientY - r.top;
+    if (!el.classList.contains('on')) { x = tx; y = ty; }
+    el.classList.add('on');
+    if (!raf) raf = requestAnimationFrame(step);
+  });
+  section.addEventListener('pointerleave', () => el.classList.remove('on'));
 }
 
 // ---------- Twinkling stars behind Contact ----------
@@ -251,9 +348,13 @@ function stars(canvas) {
     for (const s of list) {
       const tw = Math.sin(t * s.sp + s.ph);
       if (tw < -0.5) continue;
+      // brighter stars are nearer, so they drift further against the mouse
+      const depth = s.big ? 14 : 3 + s.sp * 2;
+      const x = ((s.x - ptr.x * depth) % w + w) % w;
+      const y = ((s.y - ptr.y * depth) % h + h) % h;
       ctx.globalAlpha = tw > 0.4 ? 1 : 0.5;
       ctx.fillStyle = s.c;
-      ctx.fillRect(s.x, s.y, s.big ? 2 : 1, s.big ? 2 : 1);
+      ctx.fillRect(Math.round(x), Math.round(y), s.big ? 2 : 1, s.big ? 2 : 1);
     }
     ctx.globalAlpha = 1;
   };
@@ -264,6 +365,7 @@ function stars(canvas) {
 }
 
 export function startFx() {
+  trackPointer();
   worlds();
   scrollUi();
   const name = document.querySelector('[data-stretch]');
@@ -274,6 +376,8 @@ export function startFx() {
   if (cellsCanvas) cells(cellsCanvas);
   const topoSvg = document.querySelector('.topo');
   if (topoSvg) topo(topoSvg);
+  const taskit = document.querySelector('.project--taskit');
+  if (taskit) reticle(taskit);
   const starCanvas = document.querySelector('.stars-bg');
   if (starCanvas) stars(starCanvas);
 }

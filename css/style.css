@@ -145,6 +145,29 @@ a:hover { color: var(--accent); text-decoration-color: currentColor; }
 .btn:active { transform: translate(4px, 4px); box-shadow: 1px 1px 0 var(--fg); }
 .btn--big { min-height: 64px; padding: 0 30px 0 26px; font-size: 22px; }
 
+/* "Next section" links: plain anchors, so normal scrolling is untouched */
+.next {
+  display: inline-flex; align-items: center; gap: 12px;
+  margin-top: clamp(56px, 8vw, 104px); min-height: 48px; padding: 0 20px 0 18px;
+  border: 2px solid var(--fg); border-radius: 999px;
+  font: 700 16px/1 var(--display); font-stretch: 100%; letter-spacing: 0.01em;
+  color: var(--fg); text-decoration: none;
+  transition: font-stretch 0.35s var(--ease), background-color 0.2s, color 0.2s;
+}
+.next-k { font: 500 11px/1 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); transition: color 0.2s; }
+.next-arrow {
+  display: grid; place-items: center; width: 26px; height: 26px; margin-right: -8px;
+  border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 15px;
+  animation: nudge 1.6s var(--ease) infinite;
+}
+.next:hover { background: var(--fg); color: var(--bg); font-stretch: 125%; }
+.next:hover .next-k { color: var(--bg); }
+.next:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+a.next[href="#top"] .next-arrow { animation-name: nudge-up; }
+@keyframes nudge { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(3px); } }
+@keyframes nudge-up { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(-3px); } }
+.hero .next { margin-top: 28px; }
+
 /* ---------- Hero ---------- */
 .hero { min-height: 100vh; min-height: 100svh; display: flex; align-items: flex-end; }
 #sky { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
@@ -197,32 +220,62 @@ a:hover { color: var(--accent); text-decoration-color: currentColor; }
 }
 .viewfinder { margin: 0; }
 .vf-screen {
-  position: relative; padding: 16px;
+  position: relative; padding: 34px 16px 16px;
   background: #06281f; border-radius: 26px;
   box-shadow: 0 30px 60px -28px rgba(6, 40, 31, 0.55);
 }
 .vf-screen canvas { width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 12px; image-rendering: pixelated; background: #0b0b1a; }
-.vf-corner { position: absolute; width: 26px; height: 26px; border: 3px solid #ffffff; opacity: 0.9; }
-.vf-tl { top: 30px; left: 30px; border-right: 0; border-bottom: 0; }
-.vf-tr { top: 30px; right: 30px; border-left: 0; border-bottom: 0; }
-.vf-bl { bottom: 30px; left: 30px; border-right: 0; border-top: 0; }
-.vf-br { bottom: 30px; right: 30px; border-left: 0; border-top: 0; }
+/* brackets and REC sit on the bezel, clear of the scene */
+.vf-corner { position: absolute; width: 22px; height: 22px; border: 3px solid #4ff0c0; opacity: 0.9; }
+.vf-tl { top: 24px; left: 6px; border-right: 0; border-bottom: 0; }
+.vf-tr { top: 24px; right: 6px; border-left: 0; border-bottom: 0; }
+.vf-bl { bottom: 6px; left: 6px; border-right: 0; border-top: 0; }
+.vf-br { bottom: 6px; right: 6px; border-left: 0; border-top: 0; }
 .vf-rec {
-  position: absolute; top: 34px; left: 50%; transform: translateX(-50%);
+  position: absolute; top: 11px; left: 22px;
   display: flex; align-items: center; gap: 6px;
   font: 500 11px/1 var(--mono); color: #ffffff; letter-spacing: 0.1em;
 }
 .vf-rec::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #ff4d4d; animation: rec 1.2s steps(1) infinite; }
 @keyframes rec { 50% { opacity: 0; } }
 .vf-scan {
-  position: absolute; left: 16px; right: 16px; top: 16px; height: 2px;
+  position: absolute; left: 16px; right: 16px; top: 34px; height: 2px;
   background: #4ff0c0; box-shadow: 0 0 12px 2px rgba(79, 240, 192, 0.7);
   animation: scan 3.4s ease-in-out infinite alternate;
 }
-@keyframes scan { from { top: 16px; } to { top: calc(100% - 18px); } }
+@keyframes scan { from { top: 34px; } to { top: calc(100% - 18px); } }
 .viewfinder figcaption, .terminal figcaption, .frame figcaption { margin-top: 18px; font-size: 15.5px; color: var(--muted); }
 .viewfinder figcaption p, .terminal figcaption p, .frame figcaption p { margin: 0; }
 figcaption b { color: var(--fg); font-weight: 600; }
+
+/* Mouse-reactive backdrops: --mx/--my come from js/fx.js (-0.5..0.5) */
+.project--taskit::before, .project--arb::before {
+  content: ""; position: absolute; inset: -80px; pointer-events: none;
+  transform: translate(calc(var(--mx, 0) * -70px), calc(var(--my, 0) * -70px));
+}
+.project--taskit::before {
+  background-image: radial-gradient(color-mix(in srgb, var(--fg) 16%, transparent) 1.6px, transparent 1.8px);
+  background-size: 30px 30px;
+}
+.reticle {
+  position: absolute; left: -60px; top: -60px; width: 120px; height: 120px;
+  pointer-events: none; opacity: 0; transition: opacity 0.3s var(--ease);
+  background:
+    linear-gradient(var(--accent), var(--accent)) 0 0 / 22px 3px,
+    linear-gradient(var(--accent), var(--accent)) 0 0 / 3px 22px,
+    linear-gradient(var(--accent), var(--accent)) 100% 0 / 22px 3px,
+    linear-gradient(var(--accent), var(--accent)) 100% 0 / 3px 22px,
+    linear-gradient(var(--accent), var(--accent)) 0 100% / 22px 3px,
+    linear-gradient(var(--accent), var(--accent)) 0 100% / 3px 22px,
+    linear-gradient(var(--accent), var(--accent)) 100% 100% / 22px 3px,
+    linear-gradient(var(--accent), var(--accent)) 100% 100% / 3px 22px;
+  background-repeat: no-repeat;
+}
+.reticle::after {
+  content: "FOCUS"; position: absolute; left: 0; top: calc(100% + 8px);
+  font: 500 11px/1 var(--mono); letter-spacing: 0.14em; color: var(--accent);
+}
+.reticle.on { opacity: 0.55; }
 
 /* ---------- 02 BioTycoon ---------- */
 .cells-bg { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; opacity: 0; transition: opacity 0.9s var(--ease); }
@@ -250,6 +303,14 @@ body[data-theme="bio"] .cells-bg { opacity: 0.55; }
   gap: clamp(28px, 6vw, 88px); margin-top: clamp(44px, 6vw, 80px);
 }
 .bio-grid .lead { font-size: clamp(22px, 2.4vw, 32px); line-height: 1.3; }
+
+.project--arb::before {
+  background-image:
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 64px 64px;
+  opacity: 0.5;
+}
 
 /* ---------- 03 Arbitrage bot ---------- */
 .ticker {
@@ -402,9 +463,7 @@ kbd { font: 400 11px/1 var(--mono); padding: 3px 5px; border: 1px solid currentC
   .config { white-space: pre-wrap; font-size: 12px; }
   .title { font-size: clamp(48px, 15vw, 90px); }
   .title.in { font-stretch: 100%; }
-  .vf-corner { width: 18px; height: 18px; }
-  .vf-tl, .vf-tr { top: 24px; } .vf-bl, .vf-br { bottom: 24px; }
-  .vf-tl, .vf-bl { left: 24px; } .vf-tr, .vf-br { right: 24px; }
+  .vf-corner { width: 16px; height: 16px; }
   .game { width: 100vw; max-height: 100vh; box-shadow: none; }
   .game-stage { padding: 0 6px; }
 }
@@ -413,7 +472,8 @@ kbd { font: 400 11px/1 var(--mono); padding: 3px 5px; border: 1px solid currentC
   html { scroll-behavior: auto; }
   body { transition: none; }
   .title, .contact-title { font-stretch: 112%; transition: none; }
-  .ticker-track, .topo g, .vf-scan, .vf-rec::before, .scroll-cue::after { animation: none; }
+  .ticker-track, .topo g, .vf-scan, .vf-rec::before, .scroll-cue::after, .next-arrow { animation: none; }
+  .project--taskit::before, .project--arb::before { transform: none; }
   .monitor-body { transform: none; }
   *, *::before, *::after { transition-duration: 0.01ms !important; }
 }

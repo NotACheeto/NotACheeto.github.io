@@ -6,11 +6,11 @@ const AH = 90;
 
 // ---------- Taskit: a messy room with a detection box hopping between items ----------
 const ITEMS = [
-  { name: 'SOCK', x: 30, y: 70, rows: ['.pp.', '.pp.', '.pp.', 'ppp.', 'pppp'], c: { p: C.pink } },
+  { name: 'SOCK', x: 30, y: 66, rows: ['.pp.', '.pp.', '.pp.', 'ppp.', 'pppp'], c: { p: C.pink } },
   { name: 'MUG', x: 120, y: 44, rows: ['bbbb.', 'bwwbb', 'bbbb.', 'bbbb.'], c: { b: C.blue, w: C.white } },
-  { name: 'BOOK', x: 70, y: 74, rows: ['rrrrrr', 'rwwwwr', 'rrrrrr'], c: { r: C.red, w: C.white } },
-  { name: 'BOX', x: 96, y: 66, rows: ['tttttt', 'tbbbbt', 'tttttt', 'tttttt', 'tttttt'], c: { t: C.tan, b: C.brown } },
-  { name: 'PAPER', x: 52, y: 62, rows: ['wwww', 'wddw', 'wwww', 'wddw'], c: { w: C.white, d: C.dim } },
+  { name: 'BOOK', x: 70, y: 70, rows: ['rrrrrr', 'rwwwwr', 'rrrrrr'], c: { r: C.red, w: C.white } },
+  { name: 'BOX', x: 96, y: 62, rows: ['tttttt', 'tbbbbt', 'tttttt', 'tttttt', 'tttttt'], c: { t: C.tan, b: C.brown } },
+  { name: 'PAPER', x: 52, y: 58, rows: ['wwww', 'wddw', 'wwww', 'wddw'], c: { w: C.white, d: C.dim } },
 ];
 // The coach asks for mugs, so only the mug scores high.
 const CONF = ['.31', '.94', '.22', '.38', '.17'];
@@ -35,20 +35,20 @@ function taskit(ctx, t) {
 
   ITEMS.forEach((it) => sprite(ctx, it.rows, it.x, it.y, it.c, 2));
 
-  // detection box hops between items
+  // detection box hops between items; its readout lives in the bottom strip
   const i = Math.floor(t / 1.1) % ITEMS.length;
   const it = ITEMS[i];
   const w = it.rows[0].length * 2;
   const h = it.rows.length * 2;
-  frame(ctx, it.x - 3, it.y - 3, w + 6, h + 6, C.mint);
-  const label = `${it.name} ${CONF[i]}`;
-  const lx = Math.min(Math.max(2, it.x - 3), AW - label.length * 8 - 2);
-  rect(ctx, lx - 1, it.y - 14, label.length * 8 + 2, 10, C.mint);
-  text(ctx, label, lx, it.y - 13, { color: C.ink });
+  const hit = CONF[i] > '.5';
+  frame(ctx, it.x - 3, it.y - 3, w + 6, h + 6, hit ? C.gold : C.mint);
 
-  // coach bar
+  // coach bar (top) and detector readout (bottom)
   rect(ctx, 0, 0, AW, 11, C.ink);
   text(ctx, 'STEP 2: GRAB MUGS', 4, 2, { color: C.mint });
+  rect(ctx, 0, 79, AW, 11, C.ink);
+  text(ctx, it.name, 4, 81, { color: C.white });
+  text(ctx, CONF[i], AW - 4, 81, { color: hit ? C.gold : C.dim, align: 'right' });
 }
 
 // ---------- BioTycoon: a wobbling cell, ATP ticking up, a virus that pops ----------
