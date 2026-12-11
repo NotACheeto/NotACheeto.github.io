@@ -140,6 +140,11 @@ export function best(id) {
     return 0;
   }
 }
+// Asks the page to play a sound effect (the page decides whether sound is on).
+export function sfx(name) {
+  dispatchEvent(new CustomEvent('arcade:sfx', { detail: name }));
+}
+
 // Saves if higher. Returns true when it is a new best.
 export function saveBest(id, score) {
   if (score <= best(id)) return false;

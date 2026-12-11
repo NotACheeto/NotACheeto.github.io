@@ -1,6 +1,7 @@
-import { C, sprite, rand, pick, clamp } from './games/kit.js';
+import { C, rand, pick, clamp } from './games/kit.js';
 import { startAttract } from './attract.js';
 import { startFx } from './fx.js';
+import { startArcade, play, unlock } from './arcade.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -38,6 +39,8 @@ async function openGame(id, title, button) {
   stage.append(canvas);
 
   dialog.showModal();
+  play('open');
+  unlock(`play-${id}`);
   document.body.classList.add('locked');
   canvas.focus();
 
@@ -63,6 +66,7 @@ function onClose() {
   if (dialog.open) return;
   openToken++;
   teardown();
+  play('close');
   document.body.classList.remove('locked');
   showBests();
   opener?.focus();
@@ -258,55 +262,4 @@ heroSky(document.getElementById('sky'));
 startFx();
 startAttract(document.querySelectorAll('canvas.attract'), reduced);
 
-// ---------- Easter egg: the Konami code ----------
-const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
-let pos = 0;
-const toast = document.getElementById('toast');
-let toastTimer = 0;
-
-function showToast(msg) {
-  toast.textContent = msg;
-  toast.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove('show'), 3200);
-}
-
-function rainPuffs() {
-  const ctxCanvas = document.createElement('canvas');
-  ctxCanvas.width = 16;
-  ctxCanvas.height = 16;
-  sprite(
-    ctxCanvas.getContext('2d'),
-    ['..oo....', '.oooo.o.', 'oooooooo', '.oyooooo', 'oooooyo.', '.oooooo.', '..oo.oo.', '........'],
-    0,
-    0,
-    { o: C.orange, y: C.gold },
-    2,
-  );
-  const url = ctxCanvas.toDataURL();
-  for (let i = 0; i < 28; i++) {
-    const img = document.createElement('img');
-    img.src = url;
-    img.alt = '';
-    img.className = 'puff';
-    img.style.left = `${rand(0, 100)}vw`;
-    img.style.animationDuration = `${rand(1.8, 3.4)}s`;
-    img.style.animationDelay = `${rand(0, 1.2)}s`;
-    img.style.setProperty('--spin', `${pick([-1, 1]) * Math.round(rand(180, 720))}deg`);
-    img.addEventListener('animationend', () => img.remove());
-    document.body.append(img);
-  }
-}
-
-window.addEventListener('keydown', (e) => {
-  if (dialog.open) return;
-  const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-  if (key === KONAMI[pos]) pos++;
-  else if (key === 'ArrowUp') pos = pos >= 2 ? 2 : 1; // extra Ups still count as a fresh start
-  else pos = 0;
-  if (pos === KONAMI.length) {
-    pos = 0;
-    if (!reduced) rainPuffs();
-    showToast('+30 LIVES. STILL NOT A CHEETO.');
-  }
-});
+startArcade({ isGameOpen: () => dialog.open });

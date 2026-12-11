@@ -1,7 +1,7 @@
 // DECLUTTER DASH: tap the clutter the Taskit coach asks for before time or space runs out.
 import {
   W, H, C, text, rect, frame, sprite, pointerPos, rand, randInt, pick, clamp,
-  loop, listeners, best, saveBest, overlay,
+  loop, listeners, best, saveBest, overlay, sfx,
 } from './kit.js';
 
 const ID = 'declutter';
@@ -210,6 +210,7 @@ export default {
       overHeading = heading;
       finalScore = score();
       isNewBest = saveBest(ID, finalScore);
+      sfx(isNewBest ? 'best' : 'over');
       hover = null;
     }
 
@@ -237,6 +238,7 @@ export default {
         items.splice(items.indexOf(it), 1);
         if (hover === it) hover = null;
         cleared++;
+        sfx('good');
         floats.push({ x: cx, y: it.y - 2, str: '+10', color: C.gold, life: 0.8 });
         const colors = Object.values(TYPES[it.type].colors);
         for (let i = 0; i < 8; i++) {
@@ -249,11 +251,13 @@ export default {
           steps++;
           timeLeft += RIGHT_ANSWER_BONUS;
           stepFlash = 0.7;
+          sfx('step');
           floats.push({ x: 120, y: HUD_H + 2, str: '+' + RIGHT_ANSWER_BONUS + 's', color: C.mint, life: 1.0 });
           newStep();
         }
       } else {
         timeLeft -= WRONG_PENALTY;
+        sfx('bad');
         it.shake = 0.35;
         it.flash = 0.35;
         floats.push({ x: cx, y: it.y - 2, str: '-' + WRONG_PENALTY + 's', color: C.red, life: 0.8 });

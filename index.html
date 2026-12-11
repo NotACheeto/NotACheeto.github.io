@@ -7,9 +7,20 @@
   <meta name="description" content="Benjamin Markway studies mechanical engineering and mathematics at the University of Missouri. Projects: Taskit, BioTycoon and a Kalshi/Polymarket arbitrage bot, with games you can play.">
   <meta name="theme-color" content="#0b0b1a">
   <meta property="og:title" content="Benjamin Markway">
-  <meta property="og:description" content="Mechanical engineering and mathematics at the University of Missouri. Projects, and a few games you can play.">
+  <meta property="og:description" content="Mechanical engineering and mathematics at the University of Missouri. Taskit, BioTycoon and a Kalshi/Polymarket arbitrage bot, plus three games you can play on the page.">
   <meta property="og:type" content="website">
+  <meta property="og:url" content="https://notacheeto.github.io/">
+  <meta property="og:image" content="https://notacheeto.github.io/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Benjamin Markway, in big letters over a pixel-art night sky and mountains.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Benjamin Markway">
+  <meta name="twitter:description" content="Taskit, BioTycoon and a Kalshi/Polymarket arbitrage bot, plus three games you can play on the page.">
+  <meta name="twitter:image" content="https://notacheeto.github.io/assets/og-card.png">
+  <link rel="canonical" href="https://notacheeto.github.io/">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Press+Start+2P&display=swap" rel="stylesheet">
@@ -29,6 +40,7 @@
       <a href="#about">About</a>
       <a href="#contact">Contact</a>
     </nav>
+    <button class="sound-toggle" type="button" aria-pressed="false"><svg class="sound-ico" viewBox="0 0 16 16" aria-hidden="true"><path class="spk" d="M2 6h3l4-3v10l-4-3H2z"/><path class="wave" d="M11 5.5q2 2.5 0 5M13 3.5q3.5 4.5 0 9"/></svg><span class="sound-label">Sound off</span></button>
   </header>
 
   <main>
@@ -205,6 +217,11 @@
         <h2 id="contact-title" class="contact-title">Say hi</h2>
         <a class="contact-email" href="mailto:bjmarkway@outlook.com">bjmarkway@outlook.com</a>
         <p class="links"><a href="https://github.com/NotACheeto">GitHub: NotACheeto</a></p>
+        <section class="achievements" data-achievements aria-labelledby="ach-title">
+          <h3 id="ach-title"><span>Arcade progress</span> <b class="ach-count">0/7</b></h3>
+          <ol class="ach-list"></ol>
+          <p class="ach-note">Saved in this browser only.</p>
+        </section>
         <a class="next" href="#top" aria-label="Back to top"><span class="next-k">Back to</span> top <span class="next-arrow" aria-hidden="true">&uarr;</span></a>
       </div>
       <footer class="footer">
@@ -218,12 +235,15 @@
   <dialog class="game" id="game" aria-labelledby="game-title">
     <div class="game-bar">
       <h2 id="game-title" class="game-title">Game</h2>
-      <button class="game-close" type="button">Close <kbd>Esc</kbd></button>
+      <div class="game-tools">
+        <button class="sound-toggle" type="button" aria-pressed="false"><svg class="sound-ico" viewBox="0 0 16 16" aria-hidden="true"><path class="spk" d="M2 6h3l4-3v10l-4-3H2z"/><path class="wave" d="M11 5.5q2 2.5 0 5M13 3.5q3.5 4.5 0 9"/></svg><span class="sound-label">Sound off</span></button>
+        <button class="game-close" type="button">Close <kbd>Esc</kbd></button>
+      </div>
     </div>
     <div class="game-stage" id="game-stage"></div>
     <p class="game-controls" id="game-controls"></p>
   </dialog>
 
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite" popover="manual"></div>
 </body>
 </html>

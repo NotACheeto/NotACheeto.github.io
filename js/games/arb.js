@@ -2,7 +2,7 @@
 // At the close every YES+NO pair pays $1.00; unpaired contracts pay nothing.
 import {
   W, H, C, text, rect, frame, sprite, pointerPos, inside,
-  rand, randInt, pick, clamp, loop, listeners, best, saveBest, overlay,
+  rand, randInt, pick, clamp, loop, listeners, best, saveBest, overlay, sfx,
 } from './kit.js';
 
 const ID = 'arb';
@@ -99,6 +99,7 @@ export default {
       headingColor = color;
       newBest = saveBest(ID, Math.max(0, pnl()));
       bestShown = best(ID);
+      sfx(newBest ? 'best' : 'over');
     }
 
     // ---- prices ----
@@ -151,6 +152,7 @@ export default {
       const delta = (pairs() - pairsBefore) * PAIR_PAYOUT - cost;
       const x = (side === 'yes' ? LEFT_X : RIGHT_X) + PANEL_W / 2;
       floatText(`${delta >= 0 ? '+' : '-'}${money(Math.abs(delta))}`, delta >= 0 ? C.green : C.red, x);
+      sfx(delta >= 0 ? 'good' : 'tick');
       if (pnl() <= KILL_CENTS) endRound('KILL SWITCH', C.red);
     }
 

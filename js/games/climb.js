@@ -1,7 +1,7 @@
 // SEND IT - endless pixel rock climb. Pick the lane of the next hold before your stamina runs out.
 import {
   W, H, C, text, rect, sprite, pointerPos, rand, randInt, pick, clamp,
-  loop, listeners, best, saveBest, overlay,
+  loop, listeners, best, saveBest, overlay, sfx,
 } from './kit.js';
 
 // ---- layout / tuning constants ----
@@ -139,6 +139,7 @@ export default {
       run.queued = null;
       run.shakeT = 0.25;
       run.fallT = 0;
+      sfx('fall');
     }
 
     function attempt(lane) {
@@ -154,10 +155,12 @@ export default {
           puff(laneX(lane), BASE_Y - ROW_H, C.white, 10);
         }
         run.stamina = Math.min(MAX_STAMINA, run.stamina + gain);
+        sfx('good');
       } else {
         run.slipT = 0.3;
         run.shakeT = 0.25;
         run.stamina -= SLIP_COST;
+        sfx('bad');
         puff(laneX(holdAt(run.row).lane), BASE_Y, C.tan, 6);
         if (run.stamina <= 0) beginFall();
       }
@@ -177,6 +180,7 @@ export default {
       const h = heightM();
       const isNew = saveBest('climb', h);
       result = { height: h, best: best('climb'), isNew };
+      sfx(isNew ? 'best' : 'over');
       mode = 'over';
       run.overT = 0;
     }

@@ -20,10 +20,12 @@ Then open http://localhost:8123.
 |---|---|
 | `index.html` | The page: hero, one section per project, about, contact |
 | `css/style.css` | All styles. World themes are registered `@property` colors on `body[data-theme]`, so they animate |
-| `js/main.js` | Game window, hero night sky, best scores, easter egg |
-| `js/fx.js` | Theme switching, the stretchy hero name, ticker, drifting cells, monitor tilt, contour lines, stars |
+| `js/main.js` | Game window, hero night sky, best scores |
+| `js/arcade.js` | Sound effects toggle, arcade progress (achievements), the Konami code |
+| `js/fx.js` | Theme switching, the stretchy hero name, mouse-reactive backgrounds, ticker, drifting cells, monitor tilt, contour lines, stars |
 | `js/attract.js` | Looping pixel scenes shown in each game's frame |
 | `assets/img/` | Screenshots |
+| `assets/og-card.png` | Link preview image (1200x630) |
 | `js/games/kit.js` | Shared helpers and palette for the minigames |
 | `js/games/*.js` | The minigames. Each exports `{ id, title, controls, start(canvas) }`, and `start` returns a `stop` function |
 
