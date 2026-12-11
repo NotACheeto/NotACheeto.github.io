@@ -262,4 +262,4 @@ heroSky(document.getElementById('sky'));
 startFx();
 startAttract(document.querySelectorAll('canvas.attract'), reduced);
 
-startArcade({ isGameOpen: () => dialog.open });
+startArcade();

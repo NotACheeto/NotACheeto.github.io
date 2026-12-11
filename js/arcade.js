@@ -86,7 +86,7 @@ const ACHIEVEMENTS = [
   ['best', 'Set a personal best'],
   ['bio', 'Launch BioTycoon'],
   ['tour', 'Visit every section'],
-  ['konami', 'Enter the Konami code'],
+  ['konami', 'Konami'],
 ];
 let unlocked = new Set(store.get('arcade.ach', []));
 
@@ -112,12 +112,6 @@ function renderBoard() {
     const li = document.createElement('li');
     li.className = unlocked.has(id) ? 'got' : '';
     li.textContent = label;
-    if (id === 'konami' && !unlocked.has(id)) {
-      const hint = document.createElement('span');
-      hint.className = 'ach-hint';
-      hint.textContent = '↑ ↑ ↓ ↓ ← → ← → B A. On a phone, swipe the arrows, then tap twice.';
-      li.append(hint);
-    }
     const box = document.createElement('span');
     box.className = 'ach-box';
     box.setAttribute('aria-hidden', 'true');
@@ -177,19 +171,31 @@ function rainPuffs() {
     img.style.animationDelay = `${rand(0, reduced ? 0.4 : 1.2)}s`;
     img.style.setProperty('--spin', `${pick([-1, 1]) * Math.round(rand(180, 720))}deg`);
     img.addEventListener('animationend', () => img.remove());
-    document.body.append(img);
+    // inside an open game window they must live in the dialog to show above its backdrop
+    (document.querySelector('dialog[open]') || document.body).append(img);
   }
 }
 
-function listenKonami(isBlocked) {
+function listenKonami() {
+  // Capture phase on window, so page and game handlers can't swallow the keys first.
+  // Works with a game open too. If a key's keydown never arrives (some extensions eat it),
+  // its keyup still counts.
+  const toInput = (e) => KEYMAP[e.code] || KEYMAP[e.key] || ({ b: 'b', a: 'a' })[(e.key || '').toLowerCase()];
+  const down = new Set();
   addEventListener('keydown', (e) => {
-    if (e.repeat || IGNORE.has(e.key) || isBlocked()) return;
+    if (e.repeat || IGNORE.has(e.key)) return;
     if (e.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
-    // e.code is the physical key, so B and A work on any layout and with Caps Lock or Shift
-    const input = KEYMAP[e.code] || KEYMAP[e.key] || ({ b: 'b', a: 'a' })[e.key.toLowerCase()];
+    down.add(e.code || e.key);
+    const input = toInput(e);
     if (input) feed(input);
     else pos = 0;
-  });
+  }, true);
+  addEventListener('keyup', (e) => {
+    const k = e.code || e.key;
+    if (down.delete(k) || IGNORE.has(e.key)) return;
+    const input = toInput(e);
+    if (input) feed(input);
+  }, true);
 
   // Touch: swipe the arrows, then tap twice for B A.
   let sx = 0;
@@ -202,7 +208,7 @@ function listenKonami(isBlocked) {
     st = performance.now();
   }, { passive: true });
   addEventListener('touchend', (e) => {
-    if (isBlocked() || e.changedTouches.length !== 1) return;
+    if (e.changedTouches.length !== 1) return;
     const dx = e.changedTouches[0].clientX - sx;
     const dy = e.changedTouches[0].clientY - sy;
     const dist = Math.hypot(dx, dy);
@@ -218,7 +224,7 @@ function listenKonami(isBlocked) {
 }
 
 // ---------- Start ----------
-export function startArcade({ isGameOpen }) {
+export function startArcade() {
   syncToggles();
   document.querySelectorAll('.sound-toggle').forEach((b) => b.addEventListener('click', () => {
     soundOn = !soundOn;
@@ -241,5 +247,5 @@ export function startArcade({ isGameOpen }) {
 
   renderBoard();
   trackTour();
-  listenKonami(isGameOpen);
+  listenKonami();
 }
