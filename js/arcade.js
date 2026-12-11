@@ -152,6 +152,7 @@ function feed(input) {
 }
 
 function celebrate() {
+  debug('*** code complete ***');
   play('konami');
   rainPuffs();
   showToast('+30 LIVES. STILL NOT A CHEETO.', 4200);
@@ -182,6 +183,22 @@ function rainPuffs() {
   }
 }
 
+// Diagnostic: open the site with ?keys to see every key the page receives and the code's progress.
+const debugBox = new URLSearchParams(location.search).has('keys') ? (() => {
+  const box = document.createElement('pre');
+  box.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:2147483647;margin:0;padding:10px 12px;'
+    + 'background:#000;color:#33ff8c;font:12px/1.5 monospace;border:2px solid #33ff8c;max-width:90vw;white-space:pre-wrap';
+  box.textContent = 'Key check is on (arcade.js loaded). Press keys...';
+  document.body.append(box);
+  return box;
+})() : null;
+const lines = [];
+function debug(msg) {
+  if (!debugBox) return;
+  lines.push(msg);
+  debugBox.textContent = [...lines.slice(-8), `progress ${pos}/${SEQ.length}`].join(String.fromCharCode(10));
+}
+
 function listenKonami() {
   // Capture phase on window, so page and game handlers can't swallow the keys first.
   // Works with a game open too. If a key's keydown never arrives (some extensions eat it),
@@ -195,12 +212,14 @@ function listenKonami() {
     const input = toInput(e);
     if (input) feed(input);
     else pos = 0;
+    debug(`down  key=${e.key} code=${e.code}${input ? '' : '  (resets)'}`);
   }, true);
   addEventListener('keyup', (e) => {
     const k = e.code || e.key;
     if (down.delete(k) || IGNORE.has(e.key)) return;
     const input = toInput(e);
     if (input) feed(input);
+    debug(`up-only key=${e.key} code=${e.code}`);
   }, true);
 
   // Touch: swipe the arrows, then tap twice for B A.
